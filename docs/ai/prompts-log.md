@@ -427,3 +427,13 @@ Un ajuste: el formato de números debe ser consistente. En el wireframe el diner
 Empieza por feature/mobile-foundation y sigue el mismo protocolo: detente después de abrir cada PR y, cuando te escriba "Revisé el PR #N. Merge.", haz merge y arranca la siguiente rama.
 </pasted_content id="8457">
 ~~~~
+
+---
+
+**16/12/2026, 1:52:01 a. m.**
+
+~~~~text
+Acepto tus convenciones de D-030: índices con dos decimales fijos y porcentajes con %. Para los mensajes de validación en inglés, resuélvelo en las ramas de formularios sin duplicar en la app las reglas de validación del backend.
+
+Revisé el PR #7. Merge.
+~~~~
