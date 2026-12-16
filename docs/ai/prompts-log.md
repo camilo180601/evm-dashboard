@@ -378,3 +378,11 @@ Revisé el PR #4. Merge.
 ~~~~text
 Respóndeme en español de aquí en adelante.
 ~~~~
+
+---
+
+**16/12/2026, 1:23:45 a. m.**
+
+~~~~text
+Revisé el PR #5. Acepto los cuatro subcasos y el límite de 120 caracteres. Un ajuste antes del merge: la guarda de tipo que no se puede alcanzar es código muerto. Si solo existe para que TypeScript estreche el tipo, reestructura el código para que no la necesite. Si de verdad es imprescindible, explícame por qué en la descripción del PR. Después de eso, merge.
+~~~~
