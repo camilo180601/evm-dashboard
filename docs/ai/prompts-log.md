@@ -191,3 +191,21 @@ Desde develop actualizado crea feature/evm-calculation. Implementa el cálculo E
 3. Ejecuta la cobertura y muéstrame el reporte de la capa de negocio.
 4. Haz commits atómicos (tests y código pueden ir por separado), incluido el de prompts-log.md, abre el PR a develop y espera mi revisión.
 ~~~~
+
+---
+
+**16/12/2026, 12:34:00 a. m.**
+
+~~~~text
+<pasted_content id="8457">
+Apruebo los tests y los subcasos que resolviste: el modo de redondeo, la etiqueta "No aplica" y el proyecto sin actividades en NOT_APPLICABLE.
+
+Antes de implementar, agrega dos tests:
+1. Que un proyecto sin actividades (NOT_APPLICABLE, con su causa) se distinga de un proyecto con actividades que tienen todas PV = 0 y EV = 0 (ON_SCHEDULE, por la regla del signo del SV). Son decisiones distintas a propósito y un test debe documentarlo.
+2. Que el EAC del proyecto sigue definido cuando una de sus actividades tiene AC = 0 pero la suma de AC del proyecto es mayor que 0. Ese fue el argumento para elegir ΣBAC / CPI en D-009, y quiero que quede probado.
+
+Sobre la alerta de sonarjs/no-floating-point-equality: desactiva la regla solo para los archivos de test en la configuración de ESLint, con un comentario que explique que ahí se comparan valores ya redondeados. No uses comentarios eslint-disable dentro del código.
+
+Después implementa, ejecuta la cobertura y muéstrame el reporte. Haz los commits atómicos (primero los tests, luego la implementación y al final prompts-log.md), abre el PR a develop y espera mi revisión.
+</pasted_content id="8457">
+~~~~
