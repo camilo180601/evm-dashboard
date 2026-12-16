@@ -13,13 +13,26 @@ export const colors = {
   overlay: 'rgba(15, 23, 42, 0.45)',
   errorBackground: '#fef2f2',
   errorText: '#991b1b',
+  warningBackground: '#fffbeb',
+  warningBorder: '#f59e0b',
+  warningText: '#92400e',
+} as const;
+
+/** PV, EV and AC in the chart: neutral hues, so no bar reads as good or bad (D-006). */
+export const chartColors = {
+  plannedValue: '#94a3b8',
+  earnedValue: '#4f46e5',
+  actualCost: '#d97706',
 } as const;
 
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
 
+/** Figures that are being calculated again stay visible but faded (D-010). */
+export const reloadingOpacity = 0.5;
+
 export const radius = { sm: 6, md: 10 } as const;
 
-export const fontSize = { sm: 12, md: 14, lg: 16, xl: 20, xxl: 24 } as const;
+export const fontSize = { sm: 12, md: 14, lg: 16, xl: 20, xxl: 24, display: 28 } as const;
 
 export const layout = {
   /** From this width on, the project list is a sidebar next to the dashboard (D-026). */
