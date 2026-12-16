@@ -207,4 +207,13 @@ cd mobile
 EXPO_PUBLIC_API_URL=http://localhost:3000 npx expo start --web
 ```
 
-El frontend solo habla con `projects-service`. La librería de gráficas es react-native-gifted-charts, condicionada a un spike en Expo web; si falla, se usará SVG propio ([D-012](ai/decisions-log.md)).
+El frontend solo habla con `projects-service`, en la URL de `EXPO_PUBLIC_API_URL` (por defecto `http://localhost:3000`). Expo la incrusta al compilar, así que un cambio de URL exige reiniciar Metro.
+
+Capas de la app (`mobile/src`):
+
+- `api/`: cliente HTTP tipado con las interfaces de la API pública de `packages/contracts` ([D-029](ai/decisions-log.md)). Convierte cualquier falla en `ApiError`, con el status HTTP o `null` si no hubo respuesta, y los mensajes del API.
+- `hooks/`: `useProjects`, `useProject` y `useIndicators` exponen datos, error, carga y `reload` ([D-025](ai/decisions-log.md)). Después de guardar un cambio, la app llama `reload` y los indicadores se recalculan en el servidor ([D-010](ai/decisions-log.md)).
+- `theme/`: `formatters.ts` da formato es-CO a todos los números ([D-030](ai/decisions-log.md)), y `status-appearance.ts` asigna color, ícono y borde a cada `status` del API. El aspecto nunca se deduce de `value` ([D-006](ai/decisions-log.md)).
+- `components/`: componentes de la interfaz, como `StatusBadge`.
+
+La librería de gráficas es react-native-gifted-charts. El spike la verificó en iOS, Android y en el render web ([D-012](ai/decisions-log.md)).

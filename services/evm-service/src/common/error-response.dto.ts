@@ -1,7 +1,8 @@
+import type { ErrorResponse } from '@evm-dashboard/contracts';
 import { ApiProperty } from '@nestjs/swagger';
 
 /** Standard NestJS error body (D-019). */
-export class ErrorResponseDto {
+export class ErrorResponseDto implements ErrorResponse {
   @ApiProperty({ description: 'HTTP status code', example: 400 })
   statusCode!: number;
 

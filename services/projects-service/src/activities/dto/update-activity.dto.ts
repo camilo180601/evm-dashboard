@@ -1,4 +1,4 @@
-import type { ActivityInput } from '@evm-dashboard/contracts';
+import type { UpdateActivityRequest } from '@evm-dashboard/contracts';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { ValidateWhenPresent } from '../../common/validate-when-present.decorator';
 import {
@@ -14,7 +14,7 @@ import {
 } from './activity-fields';
 
 /** Only the fields sent are changed. Every field may be omitted but none may be set to null. */
-export class UpdateActivityDto implements Partial<Omit<ActivityInput, 'id'>> {
+export class UpdateActivityDto implements UpdateActivityRequest {
   @ApiPropertyOptional(NAME_PROPERTY)
   @ValidateWhenPresent()
   @IsActivityName()

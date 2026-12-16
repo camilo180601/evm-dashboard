@@ -413,3 +413,27 @@ Requisitos de la app (Expo, también en web), que consume solo projects-service:
 Usa el mismo protocolo de revisión: detente después de abrir cada PR, y cuando te escriba "Revisé el PR #N. Merge.", haz merge y arranca la siguiente rama.
 </pasted_content id="8457">
 ~~~~
+
+---
+
+**16/12/2026, 1:44:18 a. m.**
+
+~~~~text
+<pasted_content id="8457">
+Apruebo el wireframe, el árbol de componentes y la división en 4 ramas. En D-025 a D-029 acepto tus recomendaciones: cliente propio con hooks, una pantalla adaptable, formulario con Guardar, campo de texto con botón "Hoy" y tipos de la API pública en contracts. Registra mi aprobación en decisions-log.md.
+
+Un ajuste: el formato de números debe ser consistente. En el wireframe el dinero usa formato colombiano (67.862,07), pero los índices usan punto decimal (0.88). Usa es-CO con Intl.NumberFormat en toda la app: dinero con separador de miles y hasta dos decimales, e índices con coma decimal (0,88). Centralízalo en formatters.ts y pruébalo.
+
+Empieza por feature/mobile-foundation y sigue el mismo protocolo: detente después de abrir cada PR y, cuando te escriba "Revisé el PR #N. Merge.", haz merge y arranca la siguiente rama.
+</pasted_content id="8457">
+~~~~
+
+---
+
+**16/12/2026, 1:52:01 a. m.**
+
+~~~~text
+Acepto tus convenciones de D-030: índices con dos decimales fijos y porcentajes con %. Para los mensajes de validación en inglés, resuélvelo en las ramas de formularios sin duplicar en la app las reglas de validación del backend.
+
+Revisé el PR #7. Merge.
+~~~~
