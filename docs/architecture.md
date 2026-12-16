@@ -211,9 +211,13 @@ El frontend solo habla con `projects-service`, en la URL de `EXPO_PUBLIC_API_URL
 
 Capas de la app (`mobile/src`):
 
-- `api/`: cliente HTTP tipado con las interfaces de la API pública de `packages/contracts` ([D-029](ai/decisions-log.md)). Convierte cualquier falla en `ApiError`, con el status HTTP o `null` si no hubo respuesta, y los mensajes del API.
-- `hooks/`: `useProjects`, `useProject` y `useIndicators` exponen datos, error, carga y `reload` ([D-025](ai/decisions-log.md)). Después de guardar un cambio, la app llama `reload` y los indicadores se recalculan en el servidor ([D-010](ai/decisions-log.md)).
+- `api/`: cliente HTTP tipado con las interfaces de la API pública de `packages/contracts` ([D-029](ai/decisions-log.md)). Convierte cualquier falla en `ApiError`, con el status HTTP o `null` si no hubo respuesta, los mensajes del API y, en un 400, el mapa `errors` por campo ([D-031](ai/decisions-log.md)).
+- `hooks/`: `useProjects`, `useProject` y `useIndicators` exponen datos, error, carga y `reload` ([D-025](ai/decisions-log.md)). Después de guardar un cambio, la app llama `reload` y los indicadores se recalculan en el servidor ([D-010](ai/decisions-log.md)). `useAction` da el estado de una escritura (guardar, eliminar): pendiente y error.
 - `theme/`: `formatters.ts` da formato es-CO a todos los números ([D-030](ai/decisions-log.md)), y `status-appearance.ts` asigna color, ícono y borde a cada `status` del API. El aspecto nunca se deduce de `value` ([D-006](ai/decisions-log.md)).
-- `components/`: componentes de la interfaz, como `StatusBadge`.
+- `components/`: componentes de la interfaz, como `StatusBadge`, la lista de proyectos y `ProjectFormModal`. Los formularios no validan: muestran bajo cada campo los mensajes en español que devuelve el API ([D-031](ai/decisions-log.md)).
+- `screens/`: `DashboardScreen`, la única pantalla ([D-026](ai/decisions-log.md)). Con 900 px o más de ancho, la lista de proyectos es una barra lateral; en pantallas angostas, un selector. El proyecto mostrado es el que eligió el usuario mientras siga en la lista, o el primero. Un proyecto recién creado queda seleccionado mientras la lista se recarga, y uno eliminado desaparece de inmediato.
+- `utils/`: `todayIsoDate`, la fecha local del botón "Hoy" ([D-028](ai/decisions-log.md)).
+
+Las pruebas usan jest-expo y Testing Library. El umbral de cobertura del 80 % se aplica a todo `mobile/src`, salvo `test-support/`.
 
 La librería de gráficas es react-native-gifted-charts. El spike la verificó en iOS, Android y en el render web ([D-012](ai/decisions-log.md)).
