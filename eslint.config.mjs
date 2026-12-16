@@ -53,6 +53,15 @@ export default defineConfig(
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
+    // mongosh script: its globals come from the shell, and its numbers are the reference case.
+    files: ['scripts/mongo-init.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: { ...globals.node, db: 'readonly', ObjectId: 'readonly' },
+    },
+    rules: { '@typescript-eslint/no-magic-numbers': 'off' },
+  },
+  {
     files: ['**/*.spec.{ts,tsx}', '**/test/fixtures/**/*.ts', 'mobile/src/test-support/**/*.ts'],
     rules: {
       // Tests compare against concrete values calculated by hand.

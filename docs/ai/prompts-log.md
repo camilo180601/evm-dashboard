@@ -509,3 +509,12 @@ Después del merge, crea feature/docker-setup desde develop:
 - Haz commits atómicos, incluido el de prompts-log, abre el PR a develop y detente para mi revisión.
 </pasted_content id="8457">
 ~~~~
+
+---
+
+**16/12/2026, 3:10:40 p. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/services/evm-service/src/evm/evm-calculation.service.ts in the IDE. This may or may not be related to the current task.</ide_opened_file>
+Revisé el PR #13. Merge. Después del merge no arranques ninguna rama nueva: lo siguiente es una revisión en una sesión aparte.
+~~~~

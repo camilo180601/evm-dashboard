@@ -44,16 +44,17 @@ Cuando el usuario guarda un cambio, `projects-service` valida los datos, persist
 ```text
 .
 ├── packages/contracts/          tipos y enums del contrato entre servicios
-├── services/projects-service/   NestJS + Mongoose
-├── services/evm-service/        NestJS, sin base de datos
-├── mobile/                      Expo (iOS, Android, web)
+├── services/projects-service/   NestJS + Mongoose, con su Dockerfile
+├── services/evm-service/        NestJS, sin base de datos, con su Dockerfile
+├── mobile/                      Expo (iOS, Android, web); su Dockerfile sirve el build web
 ├── scripts/mongo-init.js        inicialización de MongoDB
 ├── docker/mongo/Dockerfile      imagen mínima de mongo con mongo-init.js (D-014)
-├── docker-compose.yml
+├── docker/web/nginx.conf        nginx de la app web
+├── docker-compose.yml           los cuatro servicios
 └── docs/
 ```
 
-El monorepo usa npm workspaces ([D-015](ai/decisions-log.md)). Los Dockerfiles de los servicios usan la raíz del repositorio como contexto de build para poder incluir `packages/contracts`.
+El monorepo usa npm workspaces ([D-015](ai/decisions-log.md)). Todos los Dockerfiles usan la raíz del repositorio como contexto de build para poder incluir `packages/contracts`.
 
 ## Responsabilidades
 
@@ -180,25 +181,34 @@ CORS acepta los orígenes de `CORS_ORIGINS`, separados por comas; por defecto, `
 
 ## Ejecución en local
 
-### Backend y base de datos
+### Todo el proyecto con Docker
 
 ```bash
 docker compose up --build
 ```
 
-| Servicio | Puerto en el host | Notas |
-|---|---|---|
-| `mongo` | 27017 | Se construye desde `docker/mongo/Dockerfile`: parte de la imagen oficial `mongo:8.0.40`, fijada en esa versión ([D-024](ai/decisions-log.md)), y copia `scripts/mongo-init.js` a `docker-entrypoint-initdb.d` ([D-014](ai/decisions-log.md)). En el primer arranque, con el volumen vacío, el script crea los índices y carga el caso de referencia ([D-011](ai/decisions-log.md)). |
-| `projects-service` | 3000 | OpenAPI en `http://localhost:3000/api-docs`. Usa `MONGODB_URI=mongodb://mongo:27017/evm`, `EVM_SERVICE_URL=http://evm-service:3001` y `EVM_SERVICE_TIMEOUT_MS` (3000 por defecto). |
-| `evm-service` | 3001 | OpenAPI en `http://localhost:3001/api-docs`. |
+Un solo comando levanta los cuatro servicios. El dashboard queda en `http://localhost:8080`, con el caso de referencia ya cargado. El mismo archivo funciona sin cambios con `podman compose up --build`.
 
-Si el script cambia, `--build` lo vuelve a copiar en la imagen. Para volver a ejecutarlo hay que borrar además el volumen:
+| Servicio | Puerto en el host | Imagen | Salud |
+|---|---|---|---|
+| `mongo` | 27017 (`MONGO_PORT`) | `docker/mongo/Dockerfile`: parte de `mongo:8.0.40` ([D-024](ai/decisions-log.md)) y copia `scripts/mongo-init.js` a `docker-entrypoint-initdb.d` ([D-014](ai/decisions-log.md)). | `ping` de mongosh por el nombre del contenedor |
+| `evm-service` | 3001 (`EVM_SERVICE_PORT`) | `services/evm-service/Dockerfile`, multi-stage, usuario `node`. OpenAPI en `/api-docs`. | `GET /health` |
+| `projects-service` | 3000 (`PROJECTS_SERVICE_PORT`) | `services/projects-service/Dockerfile`, multi-stage, usuario `node`. OpenAPI en `/api-docs`. | `GET /health` |
+| `web` | 8080 (`WEB_PORT`) | `mobile/Dockerfile`: el build estático de Expo (`expo export --platform web`) servido por `nginx-unprivileged`, que corre sin root. | `GET /` |
+
+- **Contexto de build:** los Dockerfiles se construyen desde la raíz del repositorio, para que las imágenes incluyan `packages/contracts` ([D-015](ai/decisions-log.md)). Las imágenes de los servicios tienen tres etapas: compilación con todas las dependencias, dependencias de producción y una imagen final con solo `dist` y esas dependencias. Los archivos pertenecen a root y el proceso corre como `node`, así que no puede modificarlos.
+- **Orden de arranque:** `projects-service` espera a que `mongo` y `evm-service` estén sanos, y `web` espera a `projects-service` (`depends_on` con `condition: service_healthy`). El healthcheck de `mongo` usa el nombre del contenedor y no `localhost`: mientras corre el script de inicio, mongod solo escucha en `localhost`, y los servicios no deben arrancar antes de que termine. La dependencia es solo de arranque. Si después se detiene `evm-service`, `projects-service` sigue funcionando y los indicadores responden 503 ([D-001](ai/decisions-log.md)).
+- **Script de inicio:** en el primer arranque, con el volumen vacío, `scripts/mongo-init.js` crea la colección `projects`, el índice `newest_first` (`{ createdAt: -1, _id: -1 }`, el orden de `GET /projects`) y el proyecto del caso de referencia con sus tres actividades. Los documentos siguen el esquema de Mongoose y usan ids fijos: el proyecto es `6760f0c2a1b2c3d4e5f60718` ([D-011](ai/decisions-log.md)). El script es idempotente.
+- **Variables:** `docker compose` lee `.env` (ver `.env.example`). Sin `.env` se usan los valores por defecto. Se pueden cambiar los puertos del host, `EVM_SERVICE_TIMEOUT_MS`, `CORS_ORIGINS` y `EXPO_PUBLIC_API_URL`. Las URL internas entre contenedores las arma el compose y no salen de `.env`. Si cambia el puerto de `projects-service`, hay que cambiar también `EXPO_PUBLIC_API_URL`, y si cambia el de la web, `CORS_ORIGINS`.
+- **`EXPO_PUBLIC_API_URL` se fija al construir:** es la URL con la que el navegador llega a `projects-service`, y Expo la escribe en el bundle. Después de cambiarla hay que reconstruir con `--build`.
+
+Para volver a ejecutar el script de inicio desde cero hay que borrar el volumen:
 
 ```bash
 docker compose down -v && docker compose up --build
 ```
 
-Con Podman se usa el mismo archivo: `podman compose up --build`. Como el script se copia dentro de la imagen y no se monta, no depende de los montajes de la VM de Podman ([D-014](ai/decisions-log.md)).
+Como el script se copia dentro de la imagen y no se monta, no depende de los montajes de la VM de Podman ([D-014](ai/decisions-log.md)).
 
 ### Frontend
 
