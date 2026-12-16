@@ -253,6 +253,11 @@ Cada entrada tiene el mismo formato: contexto, opciones con sus trade-offs, la r
   - **D) react-native-chart-kit.** Es simple y popular, pero según lo que Claude recuerda no tiene barras agrupadas y su mantenimiento ha sido irregular. Habría que verificarlo.
 - **Recomendación de Claude:** A, con C como respaldo si el spike falla en web, porque es la opción con menos configuración que cubre barras agrupadas en las tres plataformas.
 - **Decisión del candidato (2026-12-15):** «D-012: gifted-charts, condicionado al spike de 30 minutos al inicio de la Fase 5. Si falla en Expo web, uso SVG propio.»
+- **Resultado del spike (2026-12-16): gifted-charts pasa; no hace falta el respaldo de SVG propio.** Se hizo en una rama local descartable, que no se publicó. Se usaron las versiones que elige `npx expo install` para Expo SDK 58: `react-native-gifted-charts` 1.4.83, `react-native-svg` 15.16.0 y `expo-linear-gradient` ~58.0.4. Se dibujó la gráfica de barras agrupadas PV / EV / AC del caso de referencia.
+  - **iOS** (simulador iPhone 17 Pro, Expo Go): renderiza las 9 barras con su escala, ejes y etiquetas, sin errores en Metro. Verificado con captura de pantalla.
+  - **Android** (emulador Pixel 10 Pro, Expo Go): igual que iOS. Verificado con captura de pantalla.
+  - **Web:** `expo export --platform web` compila el bundle sin errores. El render se verificó con jest-expo en su preset web (react-native-web en jsdom): aparecen ejes, escala y nombres de actividades, y 3 barras de cada color. **No se verificó en un navegador real:** abrir la exportación en Chromium headless no se ejecutó porque la herramienta no lo permitió. Queda pendiente mirarla en el navegador al correr la app web.
+  - **Hallazgos para configurar jest-expo:** (1) Jest no aplica el alias que Metro de Expo hace de `@react-native/assets-registry/registry` a `react-native-web/asset-registry` (web) o `react-native/asset-registry` (nativo), y `react-native-svg` lo importa; hay que agregarlo en `moduleNameMapper`. (2) En el preset web de jest-expo 58, el patrón `^react-native($|/.*)` va antes que `^react-native$ → react-native-web`, así que `react-native` resuelve al módulo nativo y falla; en el preset web hay que poner primero el alias a react-native-web.
 
 ## D-013 — Uso de Jira y su lugar en las prioridades (OQ-10) (2026-12-15)
 
@@ -425,3 +430,58 @@ Se resuelven con reglas ya decididas, así que Claude los aplicó sin preguntar 
 - **Un resultado al que le falta una actividad → 500 y log.** `evm-service` debe devolver los indicadores de cada actividad que recibió. Si falta alguna, es un incumplimiento del contrato (D-021) y no se devuelve una respuesta incompleta. Esta comprobación es alcanzable y tiene prueba: un `evm-service` simulado que omite una actividad.
 - **El timeout cubre también la lectura del cuerpo.** Si `evm-service` empieza a responder y se detiene a mitad del cuerpo, la respuesta es 503, igual que si no hubiera respondido (D-022).
 - **Cierre de la conexión sin respuesta → 503**, igual que un servicio caído (D-001).
+
+## D-025 — Capa de datos de la app (2026-12-16)
+
+- **Contexto:** la app consume solo `projects-service`. Debe mostrar estados de carga y error, volver a pedir los indicadores apenas se guarda un cambio (D-010) y seguir usable si los indicadores responden 503.
+- **Opciones:**
+  - **A) Cliente HTTP propio y tipado (`fetch`) con hooks propios.** Hooks como `useProjects`, `useProject` y `useIndicators` exponen `loading`, `error`, `data` y `reload`. Cada guardado llama `reload` del proyecto y de los indicadores. No agrega dependencias y es fácil de probar con `fetch` simulado, pero el caché y los reintentos los escribimos nosotros (aquí casi no hacen falta).
+  - **B) TanStack Query.** Trae caché, invalidación (`invalidateQueries` después de cada mutación) y estados de carga y error ya resueltos. Es el estándar de la industria, pero agrega una dependencia y un `QueryClientProvider` en las pruebas.
+- **Recomendación de Claude:** A, porque son tres lecturas y seis escrituras, y un cliente propio mantiene explícito el recálculo después de guardar y el caso 503, que son justo lo que se evalúa.
+- **Decisión del candidato (2026-12-16):** «Apruebo el wireframe, el árbol de componentes y la división en 4 ramas. En D-025 a D-029 acepto tus recomendaciones: cliente propio con hooks, una pantalla adaptable, formulario con Guardar, campo de texto con botón "Hoy" y tipos de la API pública en contracts.»
+
+## D-026 — Navegación y distribución de pantallas (2026-12-16)
+
+- **Contexto:** hay que crear, seleccionar, editar y eliminar proyectos y ver su tablero. La demo corre en web (pantalla ancha) y también en el teléfono.
+- **Opciones:**
+  - **A) Una sola pantalla adaptable.** En pantalla ancha, la lista de proyectos va en una barra lateral y el tablero al lado. En pantalla angosta, un selector de proyecto arriba y el tablero debajo. Sin librería de navegación.
+  - **B) Expo Router con dos pantallas:** lista de proyectos → tablero del proyecto. Es la navegación nativa habitual en el teléfono, pero en web obliga a ir y volver entre pantallas para cambiar de proyecto, y agrega una dependencia.
+- **Recomendación de Claude:** A, porque en la demo web se cambia de proyecto sin salir del tablero, y el tablero, que es lo que se evalúa, siempre queda a la vista.
+- **Decisión del candidato (2026-12-16):** «Apruebo el wireframe, el árbol de componentes y la división en 4 ramas. En D-025 a D-029 acepto tus recomendaciones: cliente propio con hooks, una pantalla adaptable, formulario con Guardar, campo de texto con botón "Hoy" y tipos de la API pública en contracts.»
+
+## D-027 — Edición de actividades en la tabla (2026-12-16)
+
+- **Contexto:** la tabla de actividades debe permitir crear, editar y eliminar, y los indicadores se recalculan apenas se guarda (D-010).
+- **Opciones:**
+  - **A) Formulario con botón Guardar.** "Agregar actividad" y "Editar" en cada fila abren un formulario (un modal) con los cinco campos. Guardar envía un solo `POST` o `PATCH` y después recarga. Los errores 400 del API se muestran junto al campo que falla. Eliminar pide confirmación.
+  - **B) Celdas editables en la misma tabla que guardan al salir de la celda.** Es más rápido de usar en web, pero cada celda dispara un guardado y un recálculo, en el teléfono es incómodo y un valor a medio escribir puede quedar guardado.
+- **Recomendación de Claude:** A, porque hace un solo guardado y un solo recálculo por cambio, funciona igual en el teléfono y en web, y muestra con claridad los errores de validación de D-005.
+- **Decisión del candidato (2026-12-16):** «Apruebo el wireframe, el árbol de componentes y la división en 4 ramas. En D-025 a D-029 acepto tus recomendaciones: cliente propio con hooks, una pantalla adaptable, formulario con Guardar, campo de texto con botón "Hoy" y tipos de la API pública en contracts.»
+
+## D-028 — Captura de la fecha de corte (2026-12-16)
+
+- **Contexto:** `statusDate` es `YYYY-MM-DD` y es obligatoria (D-004). La app corre en el teléfono y en web.
+- **Opciones:**
+  - **A) Campo de texto con el formato indicado (`AAAA-MM-DD`)** y el error del API si la fecha no es válida. Funciona igual en todas las plataformas y no agrega dependencias.
+  - **B) Selector de fecha nativo** (`@react-native-community/datetimepicker`). En el teléfono es más cómodo, pero no soporta web, así que en web habría que usar un `<input type="date">` aparte, con dos caminos de código.
+- **Recomendación de Claude:** A, con un botón "Hoy" que llena la fecha actual, porque un solo componente sirve en las tres plataformas.
+- **Decisión del candidato (2026-12-16):** «Apruebo el wireframe, el árbol de componentes y la división en 4 ramas. En D-025 a D-029 acepto tus recomendaciones: cliente propio con hooks, una pantalla adaptable, formulario con Guardar, campo de texto con botón "Hoy" y tipos de la API pública en contracts.»
+
+## D-029 — Tipos de la API pública para la app (2026-12-16)
+
+- **Contexto:** la app necesita los tipos de las respuestas de `projects-service` (proyecto, resumen, actividad, indicadores). Los de indicadores ya están en `packages/contracts`. Los de proyecto y actividad hoy solo existen como clases de Swagger dentro de `projects-service`.
+- **Opciones:**
+  - **A) Agregar a `packages/contracts` las interfaces de la API pública** (proyecto, resumen, actividad, cuerpos de creación y edición, y respuesta de indicadores). Los DTOs de `projects-service` las implementan, igual que exige D-023, y la app las importa. Así el compilador detecta si la app y el API dejan de coincidir. Respeta D-015: solo tipos, sin decoradores.
+  - **B) La app declara sus propios tipos.** No toca el backend, pero es una tercera copia del contrato que nada mantiene sincronizada.
+- **Recomendación de Claude:** A, porque es la misma garantía que ya tiene el contrato entre servicios, y la app usa los mismos enums de estado (D-006) sin copiarlos.
+- **Decisión del candidato (2026-12-16):** «Apruebo el wireframe, el árbol de componentes y la división en 4 ramas. En D-025 a D-029 acepto tus recomendaciones: cliente propio con hooks, una pantalla adaptable, formulario con Guardar, campo de texto con botón "Hoy" y tipos de la API pública en contracts.»
+
+## D-030 — Formato de números en la app (2026-12-16)
+
+- **Contexto:** en el wireframe el dinero usaba formato colombiano (67.862,07) y los índices punto decimal (0.88). El candidato pidió que el formato sea consistente.
+- **Decisión del candidato (2026-12-16):** «Usa es-CO con Intl.NumberFormat en toda la app: dinero con separador de miles y hasta dos decimales, e índices con coma decimal (0,88). Centralízalo en formatters.ts y pruébalo.»
+- **Convenciones de Claude para lo que la instrucción no fija:**
+  - Los índices se muestran siempre con dos decimales (`1,00`, `1,20`), porque el API ya los redondea a 2 (D-007) y así las columnas quedan alineadas.
+  - Los porcentajes de avance usan el mismo formato que el dinero, con el signo `%` (`33,3 %`).
+  - El signo negativo es el que produce `Intl` para es-CO (`-7.862,07`).
+- **Pendiente de verificar:** las pruebas corren en Node (ICU 78), que agrupa los miles desde 4 cifras (`4.800`). El motor de JavaScript de la app (Hermes) usa el ICU del sistema operativo. Se revisará en el simulador que muestra lo mismo.
