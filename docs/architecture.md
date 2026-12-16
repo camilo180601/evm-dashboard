@@ -23,7 +23,7 @@ sequenceDiagram
   participant PS as projects-service
   participant DB as MongoDB
   participant ES as evm-service
-  App->>PS: GET proyecto con indicadores
+  App->>PS: GET /projects/:projectId/indicators
   PS->>DB: leer proyecto y sus actividades
   DB-->>PS: documento
   PS->>ES: POST /evm/calculations (entradas)
@@ -32,6 +32,8 @@ sequenceDiagram
     PS-->>App: 200 proyecto + indicadores
   else evm-service no responde, timeout o 5xx
     PS-->>App: 503 con mensaje explícito
+  else evm-service responde 400 u otra cosa fuera del contrato
+    PS-->>App: 500 y el detalle queda en el log
   end
 ```
 
@@ -91,6 +93,19 @@ Todos los errores usan el formato estándar de NestJS `{ statusCode, message, er
 | `POST /projects/:projectId/activities` | 201 | 400, 404 | Agrega una actividad con sus entradas EVM: `name`, `budgetAtCompletion` (> 0), `plannedPercent` y `actualPercent` (0 a 100) y `actualCost` (≥ 0). Responde con la actividad y su `id`. |
 | `PATCH /projects/:projectId/activities/:activityId` | 200 | 400, 404 | Cambia solo los campos enviados, con las mismas reglas; ninguno se puede enviar como `null`. Responde con la actividad. |
 | `DELETE /projects/:projectId/activities/:activityId` | 204 | 400, 404 | Quita la actividad del proyecto. |
+| `GET /projects/:projectId/indicators` | 200 | 400, 404, 500, 503 | Devuelve los indicadores de cada actividad (junto con sus entradas) y los consolidados del proyecto, calculados por `evm-service` en cada lectura ([D-010](ai/decisions-log.md), [D-018](ai/decisions-log.md)). |
+
+### Errores entre servicios
+
+`projects-service` llama a `evm-service` con `fetch` nativo, un timeout de `EVM_SERVICE_TIMEOUT_MS` (3000 ms por defecto) y sin reintentos ([D-022](ai/decisions-log.md)). El timeout cubre también la lectura del cuerpo de la respuesta.
+
+| Lo que hace `evm-service` | Lo que responde `projects-service` |
+|---|---|
+| Responde 200 con todas las actividades pedidas | 200 con los indicadores |
+| No responde, cierra la conexión, supera el timeout o responde 5xx | 503 con un mensaje que explica que los indicadores no están disponibles por ahora |
+| Responde 400, cualquier otro código o un resultado al que le falta una actividad | 500, con el detalle en el log, porque es un error entre los dos servicios y no algo que el usuario pueda corregir ([D-021](ai/decisions-log.md)) |
+
+Solo los indicadores dependen de `evm-service`: si está caído, el CRUD de proyectos y actividades sigue funcionando.
 
 CORS acepta los orígenes de `CORS_ORIGINS`, separados por comas; por defecto, `http://localhost:8081`, el servidor web de Expo.
 
@@ -174,7 +189,7 @@ docker compose up --build
 | Servicio | Puerto en el host | Notas |
 |---|---|---|
 | `mongo` | 27017 | Se construye desde `docker/mongo/Dockerfile`: parte de la imagen oficial `mongo:8.0.40`, fijada en esa versión ([D-024](ai/decisions-log.md)), y copia `scripts/mongo-init.js` a `docker-entrypoint-initdb.d` ([D-014](ai/decisions-log.md)). En el primer arranque, con el volumen vacío, el script crea los índices y carga el caso de referencia ([D-011](ai/decisions-log.md)). |
-| `projects-service` | 3000 | OpenAPI en `http://localhost:3000/api-docs`. Usa `MONGODB_URI=mongodb://mongo:27017/evm` y `EVM_SERVICE_URL=http://evm-service:3001`. |
+| `projects-service` | 3000 | OpenAPI en `http://localhost:3000/api-docs`. Usa `MONGODB_URI=mongodb://mongo:27017/evm`, `EVM_SERVICE_URL=http://evm-service:3001` y `EVM_SERVICE_TIMEOUT_MS` (3000 por defecto). |
 | `evm-service` | 3001 | OpenAPI en `http://localhost:3001/api-docs`. |
 
 Si el script cambia, `--build` lo vuelve a copiar en la imagen. Para volver a ejecutarlo hay que borrar además el volumen:
