@@ -4,10 +4,12 @@ import { ProjectsController } from './projects.controller';
 import { ProjectsService } from './projects.service';
 import { Project, ProjectSchema } from './schemas/project.schema';
 
+const projectModel = MongooseModule.forFeature([{ name: Project.name, schema: ProjectSchema }]);
+
 @Module({
-  imports: [MongooseModule.forFeature([{ name: Project.name, schema: ProjectSchema }])],
+  imports: [projectModel],
   controllers: [ProjectsController],
   providers: [ProjectsService],
-  exports: [ProjectsService],
+  exports: [projectModel],
 })
 export class ProjectsModule {}

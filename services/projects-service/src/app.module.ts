@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { ActivitiesModule } from './activities/activities.module';
 import { HealthModule } from './health/health.module';
 import { ProjectsModule } from './projects/projects.module';
 
@@ -12,6 +13,7 @@ const DEFAULT_MONGODB_URI = 'mongodb://localhost:27017/evm';
     }),
     HealthModule,
     ProjectsModule,
+    ActivitiesModule,
   ],
 })
 export class AppModule {}
