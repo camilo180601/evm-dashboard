@@ -310,3 +310,17 @@ Cada entrada tiene el mismo formato: contexto, opciones con sus trade-offs, la r
     - Es la opción con más riesgo de perder tiempo en configuración.
 - **Recomendación de Claude:** B, porque en un día de trabajo lo que más importa es que la configuración de pruebas no dependa de una característica experimental, y NestJS 11 no le quita nada a lo que pide el enunciado.
 - **Decisión del candidato (2026-12-16):** «D-016: opción B, fijar NestJS 11. Prefiero que las pruebas no dependan de una función experimental de Node y mantener un solo runner, Jest, en backend y frontend. Estar una versión mayor por detrás es un costo aceptable para una prueba de un día.»
+
+## D-017 — Decisiones de configuración tomadas por Claude en el PR #1 (2026-12-16)
+
+- **Origen:** decidida por Claude, aceptada por el candidato.
+- **Contexto:** al configurar el monorepo (PR #1, `feature/project-setup`), Claude tomó estas decisiones sin consultarlas antes. Las explicó en la descripción del PR y el candidato las revisó allí.
+- **Decisiones:**
+  - **Capa de negocio para el umbral de cobertura.** En `evm-service` es `src/domain/**`. En `projects-service` son los archivos `src/**/*.service.ts`. Quedan fuera los controladores, los módulos y `main.ts`.
+  - **`GET /health` en cada servicio,** con su test de integración. Así los esqueletos tienen algo que probar desde el primer día, y el endpoint sirve después para el healthcheck de docker compose y para detectar cuándo `evm-service` no responde (D-001).
+  - **`@typescript-eslint/no-magic-numbers` desactivada en `*.spec.ts`.** Los tests comparan contra valores concretos calculados a mano, y convertirlos en constantes haría los tests menos legibles. Se usa la versión de typescript-eslint de la regla `no-magic-numbers` porque entiende enums y tipos literales.
+  - **Un puerto por servicio:** `PROJECTS_SERVICE_PORT` (3000) y `EVM_SERVICE_PORT` (3001), en lugar de un `PORT` genérico. Así un solo `.env` sirve para los dos servicios.
+  - **Exclusiones de Prettier:** no formatea `docs/`, los `.md` ni `.claude/`. Así no altera las citas textuales de este registro ni el hook que genera `prompts-log.md`.
+  - **Archivos quitados de la plantilla de Expo:** `LICENSE` (MIT de Expo), `AGENTS.md` y `mobile/.claude/settings.json`, que activaba un plugin de Claude.
+  - **`jest-expo` para `mobile` queda para la Fase 5,** cuando exista el primer componente que probar.
+- **Decisión del candidato (2026-12-16):** «Revisé el PR #1 y acepto las decisiones que tomaste por tu cuenta: la capa de negocio para la cobertura, /health, la regla de números mágicos desactivada en los tests, los puertos por servicio, las exclusiones de Prettier, lo que quitaste de la plantilla de Expo y dejar jest-expo para la Fase 5.»
