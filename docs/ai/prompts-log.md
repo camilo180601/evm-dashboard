@@ -1,0 +1,152 @@
+
+---
+
+**15/12/2026, 9:53:14 p. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/.claude/hooks/log-prompt.mjs in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+
+<pasted_content id="8457">
+Lee CLAUDE.md y el enunciado en docs/challenge.pdf. En esta sesión no escribas código ni crees archivos: quiero entender Valor Ganado (EVM) antes de implementarlo.
+
+1. Explícame EVM como a un ingeniero que nunca lo ha escuchado: qué pregunta responde cada indicador (PV, EV, AC, CV, SV, CPI, SPI, EAC, VAC) y por qué la relación entre avance y gasto dice más que cada número por separado. Usa primero una analogía y después un ejemplo numérico.
+2. Propón un caso de prueba: un proyecto con 3 actividades y números redondos, en el que una actividad vaya bien, otra esté atrasada y otra tenga sobrecosto. Dame solo las entradas, no los resultados: los voy a calcular a mano y te los paso para que los revises.
+3. A nivel de proyecto, ¿el CPI y el SPI se obtienen promediando los de cada actividad o a partir de las sumas de EV, AC y PV? Justifícalo con un ejemplo en el que los dos métodos den resultados distintos.
+4. Explica qué significa en el dominio (no en el código) cada caso borde: AC = 0, PV = 0, EV = 0 con AC > 0, avance real 0, proyecto sin actividades, CPI o SPI exactamente igual a 1.
+5. ¿Qué supuesto hace la fórmula EAC = BAC / CPI y en qué situación sería engañosa?
+6. Señala cualquier ambigüedad del enunciado que deba resolver yo o preguntarle a Trycore.
+
+Si algo de lo que digas es una convención tuya y no estándar PMI, márcalo.
+</pasted_content id="8457">
+~~~~
+
+---
+
+**15/12/2026, 9:58:11 p. m.**
+
+~~~~text
+<pasted_content id="8457">
+Calcula tú los resultados del caso de prueba: PV, EV, CV, SV, CPI, SPI, EAC y VAC por actividad y consolidados con sumas, mostrando la fórmula aplicada en cada valor. Calcula también el EAC del proyecto de las dos formas (ΣBAC / CPI del proyecto y suma de los EAC por actividad) y explica por qué difieren. Indica cuáles son las dos actividades que caen en un caso borde y cuál es.
+
+Después:
+1. Crea docs/evm/reference-case.md con las entradas, los resultados esperados (con la fórmula aplicada en cada uno), la interpretación de CPI y SPI, y la nota sobre las dos formas de consolidar el EAC.
+2. Guarda tu explicación de EVM de esta sesión en docs/evm/learning-notes.md, marcada como generada por IA.
+3. Corrige CLAUDE.md con lo que detectaste en el punto 10: agrega Jira a los deseables, acepta /api-docs o /swagger-ui, y trata "cómo verifiqué los cálculos" como una sección aparte de AI_PROCESS.md.
+4. Crea docs/ai/open-questions.md con las ambigüedades del punto 6 e indica, para cada una, si conviene preguntarle a Trycore o decidirla en la Fase 1.
+</pasted_content id="8457">
+~~~~
+
+---
+
+**15/12/2026, 10:03:49 p. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/.gitignore in the IDE. This may or may not be related to the current task.</ide_opened_file>
+Sí, cambia el .gitignore para ignorar solo docs/challenge.pdf y cambia lo de reference-case a q tu lo verfiicaste
+~~~~
+
+---
+
+**15/12/2026, 10:05:33 p. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/.gitignore in the IDE. This may or may not be related to the current task.</ide_opened_file>
+Comparé tus resultados con un cálculo independiente que hice en otra sesión (Claude en el chat, a partir solo de las entradas del caso, sin acceso a este repositorio) y coinciden en todos los valores, incluidas las dos formas del EAC del proyecto. Agrega esa verificación cruzada en la sección "Verificación" de docs/evm/reference-case.md, sin borrar lo que ya dice.
+~~~~
+
+---
+
+**15/12/2026, 10:06:21 p. m.**
+
+~~~~text
+<pasted_content id="8457">
+Lee CLAUDE.md, docs/evm/reference-case.md y docs/ai/open-questions.md. Vamos a diseñar la solución. No escribas código todavía.
+
+Restricciones: NestJS + TypeScript, MongoDB, React Native, API REST con enfoque de microservicios y un día de trabajo para una sola persona. Todo lo que elija lo tengo que poder defender en un video sin leer.
+
+Proponme 2 o 3 arquitecturas alternativas. Para cada una: límites de cada servicio y qué datos le pertenecen, cómo se comunican, dónde vive el cálculo EVM, monorepo o repositorios separados, cómo se ejecuta en local, ventajas, riesgos y qué tan realista es en un día. Dibuja cada una con Mermaid.
+
+Además, dame opciones con trade-offs para cada pregunta de docs/ai/open-questions.md que esté para decidir en esta fase. En las 4 que sugeriste preguntarle a Trycore, trata el supuesto por defecto como una opción más, para que pueda decidir de forma provisional sin bloquearme. Cubre también estas, si no están ya incluidas:
+- Fecha de corte: ¿atributo del proyecto, de cada actividad o implícitamente hoy? ¿Se guarda historial o solo el estado actual?
+- Consolidación del EAC: ΣBAC / CPI del proyecto o suma de los EAC por actividad.
+- Estado "índice igual a 1": ¿tercer estado explícito? ¿Banda de tolerancia o comparación exacta?
+- Modelo de datos: ¿actividades embebidas en el documento del proyecto o en una colección aparte?
+- Porcentajes: ¿0–100 o 0–1? ¿Qué rangos se validan? ¿Se permite BAC = 0 o AC negativo?
+- Indicadores indefinidos (AC = 0, PV = 0, proyecto sin actividades): ¿null, un estado explícito o un error? Ten en cuenta que JSON no representa Infinity ni NaN.
+- Redondeo y punto flotante: ¿en qué capa, con cuántos decimales, y cómo evitar que 1,0000000000000002 se interprete como "bajo presupuesto"?
+- "Tiempo real": ¿recalcular en el backend tras cada guardado o enviar los cambios a otros clientes?
+- Librería de gráficas compatible con Expo, incluida la versión web.
+
+Recomiéndame una opción en cada punto, pero no decidas. Registra cada punto en docs/ai/decisions-log.md con la decisión como "pendiente".
+</pasted_content id="8457">
+~~~~
+
+---
+
+**15/12/2026, 10:14:38 p. m.**
+
+~~~~text
+<pasted_content id="8457">
+Mis decisiones:
+
+- D-001 Arquitectura: B, dos servicios. Sigo tu recomendación porque el límite se defiende en una frase: el cálculo EVM es puro y sin estado, la persistencia no. Para mitigar los dos riesgos que señalaste: el contrato entre servicios vive en un paquete compartido del monorepo, así no se duplica; y si evm-service no responde, projects-service devuelve un 503 claro en lugar de indicadores vacíos. A queda como plan de contingencia solo si me quedo sin tiempo.
+- D-002, D-003, D-004, D-005, D-006, D-009 y D-010: acepto tus recomendaciones (opción A en todas).
+- D-007 y D-008: redondeo a 2 decimales una sola vez al final del dominio, y el estado de CPI y SPI (por debajo, igual o por encima de 1) se calcula sobre ese valor redondeado. No sigo tu recomendación de comparar de forma exacta, porque así la etiqueta nunca contradice el número que ve el líder de proyecto. Asumo la banda implícita de ±0,005 y la documento.
+- D-011: no sigo tu recomendación de npm run seed. Elijo un script mongosh (scripts/mongo-init.js) montado en docker-entrypoint-initdb.d, con índices y el caso de referencia, porque el enunciado pide literalmente "el script de inicialización de la base de datos" y así corre solo con docker compose up, sin depender de tener Node ni la app instalados. Acepto que no reutiliza las validaciones de Mongoose.
+- D-012: gifted-charts, condicionado al spike de 30 minutos al inicio de la Fase 5. Si falla en Expo web, uso SVG propio.
+- D-013: no uso Jira, que no estaba entre tus opciones. Es un deseable, no un requisito, y prefiero invertir ese tiempo en lo que más pesa en la evaluación: el código obligatorio, AI_PROCESS.md y el video.
+
+Con eso:
+1. Actualiza docs/ai/decisions-log.md reemplazando "pendiente" por mi decisión y mi razón, copiadas textualmente de este mensaje. Marca D-008, D-011 y D-013 como decisiones en las que no seguí tu recomendación.
+2. Escribe docs/architecture.md con el diagrama final en Mermaid, la responsabilidad de cada servicio, el contrato entre ellos y cómo se ejecuta en local.
+3. En CLAUDE.md, quita Jira de los deseables y anota que se descartó por D-013.
+4. Propusiste podman compose: en la documentación y los scripts usa docker compose, que es lo que va a ejecutar Trycore. Si yo uso podman localmente, el mismo archivo debe servir.
+5. Borra de tu memoria las notas del intento anterior (repo evm-tracker): no aplican a este repositorio y contradicen CLAUDE.md.
+</pasted_content id="8457">
+~~~~
+
+---
+
+**15/12/2026, 11:43:22 p. m.**
+
+~~~~text
+<pasted_content id="8457">
+Tienes razón con D-008: tu recomendación ya era calcular el estado sobre el índice redondeado, así que déjala sin marcar. Mantén mi texto citado tal cual y agrega debajo una "Aclaración posterior" que diga que interpreté mal "comparación exacta" y que en realidad sí seguí tu recomendación.
+
+Decisiones pendientes:
+- D-014: acepto tu recomendación de una imagen mínima de mongo que copie scripts/mongo-init.js a docker-entrypoint-initdb.d, porque funciona igual con Docker y con Podman y no depende de los montajes de la VM.
+- D-015: acepto npm workspaces. Es suficiente para un monorepo de este tamaño y no agrega herramientas.
+- D-006, caso PV = 0 y EV > 0: SPI = null con causa "PV igual a cero", pero con estado AHEAD. La actividad empezó antes de lo planeado y el SV es positivo y está bien definido; marcarla como NOT_APPLICABLE le ocultaría al líder de proyecto que va adelantada. En el caso simétrico de costo (AC = 0 y EV > 0), el estado de CPI sí queda NOT_APPLICABLE, porque lo más probable es un rezago en el registro de costos y no una eficiencia real. Confirma que esto es coherente con el resto de D-006 y regístralo.
+</pasted_content id="8457">
+~~~~
+
+---
+
+**16/12/2026, 12:00:23 a. m.**
+
+~~~~text
+<pasted_content id="8457">
+PV = 0 y EV = 0: opción A, ON_SCHEDULE. Prefiero una sola regla para los dos subcasos: cuando el SPI es indefinido, el estado del cronograma sale del signo del SV. En el dominio, si no había nada planeado y no se ha hecho nada, la actividad va a tiempo.
+
+Sí, agrega en D-007 la misma "Aclaración posterior" que pusiste en D-008.
+
+De aquí en adelante, si aparece otro subcaso que se resuelve con las reglas ya decididas, aplícalas y regístralo en decisions-log.md sin detenerte a preguntarme. Pregúntame solo si hace falta una regla nueva.
+</pasted_content id="8457">
+~~~~
+
+---
+
+**16/12/2026, 12:01:07 a. m.**
+
+~~~~text
+<pasted_content id="8457">
+Configura el repositorio según docs/architecture.md y las decisiones de docs/ai/decisions-log.md.
+
+1. Esta carpeta todavía no es un repositorio git. Verifica que gh esté autenticado; si no lo está, detente y avísame. Inicializa git con main como rama principal y crea el repositorio en GitHub con gh, público para que Trycore pueda revisarlo. Antes de crearlo, propónme el nombre y espera mi confirmación.
+2. Haz el commit inicial en main solo con CLAUDE.md, .gitignore, .claude/ (sin settings.local.json) y docs/. Antes del commit, comprueba con git status que docs/challenge.pdf no quede incluido. Crea develop desde main y publica las dos ramas.
+3. Desde develop crea feature/project-setup y, en ella: el monorepo con npm workspaces (D-015), con esqueletos de los dos servicios, packages/contracts y la app; TypeScript estricto; ESLint (con eslint-plugin-sonarjs y la regla no-magic-numbers) y Prettier; Jest con coverageThreshold de 80 % aplicado solo a la capa de negocio; scripts de npm en la raíz (lint, test, test:cov, build); .editorconfig; .env.example; y un hook commit-msg con husky que rechace mensajes que no empiecen con un verbo en imperativo en inglés y mayúscula inicial (Add, Fix, Update, Remove, Refactor, Implement, Configure, Document, Test, Bump, Merge, Release). Amplía el .gitignore (node_modules, dist, coverage, .env, .expo) sin quitar docs/challenge.pdf.
+4. Verifica que lint y test corren en limpio.
+5. Haz commits atómicos según CLAUDE.md. Abre el PR a develop con gh, con una descripción de qué incluye y por qué. No hagas merge: espera mi revisión.
+</pasted_content id="8457">
+~~~~

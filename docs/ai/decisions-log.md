@@ -1,0 +1,288 @@
+# Registro de decisiones
+
+Cada entrada tiene el mismo formato: contexto, opciones con sus trade-offs, la recomendación de Claude y la decisión del candidato. La decisión y su razón se copian textualmente del mensaje del candidato. Las entradas que vienen de `open-questions.md` indican el identificador OQ-N correspondiente.
+
+## D-001 — Arquitectura y alcance del "enfoque de microservicios" (2026-12-15)
+
+- **Contexto:** el enunciado exige una API REST "diseñada con un enfoque de microservicios" y el trabajo cabe en un día de una sola persona. OQ-8 pregunta cuántos servicios espera Trycore; mientras no respondan, el supuesto por defecto es que el candidato lo decide aquí. Las tres opciones usan un **monorepo**, porque el enunciado pide un repositorio con historial y Gitflow, y varios repositorios multiplicarían las ramas, los PR y los releases. El frontend (Expo) se comunica siempre con un solo punto de entrada.
+- **Opciones:**
+  - **A) Monolito modular.** Una sola app NestJS (`api`) con dos módulos:
+    - `projects` (proyectos y actividades) es el dueño de MongoDB.
+    - `evm` es dominio puro y sin estado.
+
+    La comunicación entre módulos ocurre dentro del mismo proceso, por inyección de dependencias. En local corre con `podman compose` (mongo + api) y Expo por aparte.
+    - *Ventajas:* es lo más rápido de construir. Hay un solo despliegue, los tests son simples y no hay fallos de red.
+    - *Riesgos:* un evaluador puede leerlo como incumplimiento del "enfoque de microservicios". Además, el argumento "está listo para extraer servicios" es más débil que demostrarlo.
+    - *Realismo en un día:* alto.
+
+    ```mermaid
+    flowchart LR
+      app["App Expo<br/>(iOS, Android, web)"] -->|REST| projects
+      subgraph api["api · NestJS"]
+        projects["Módulo projects<br/>proyectos + actividades"] -->|llamada en proceso| evm["Módulo evm<br/>dominio puro, sin estado"]
+      end
+      projects --> db[("MongoDB")]
+    ```
+
+  - **B) Dos servicios.**
+    - `projects-service` es la única API REST pública. Es dueño de los proyectos y las actividades en MongoDB y compone la respuesta del dashboard.
+    - `evm-service` no tiene estado ni base de datos: recibe las entradas y devuelve los indicadores.
+
+    `projects-service` llama a `evm-service` de forma sincrónica (ver D-002). El cálculo EVM vive en el dominio puro de `evm-service`. En local corre con `podman compose` (mongo + 2 servicios) y Expo por aparte.
+    - *Ventajas:*
+      - El límite entre servicios es real y se defiende en una frase: el cálculo es puro y sin estado; la persistencia no.
+      - Cada servicio tiene su propio OpenAPI y sus propios tests.
+      - Los servicios escalan por separado.
+    - *Riesgos:*
+      - Si `evm-service` cae, el dashboard se queda sin indicadores. Hay que definir qué responde la API en ese caso (por ejemplo, 503).
+      - El contrato entre los dos servicios está duplicado en ambos lados y puede divergir. Se mitiga con tests de integración en los dos extremos.
+      - Cuesta entre 2 y 3 horas más que A: segundo servicio, segundo Dockerfile, test entre servicios y manejo de errores de red.
+    - *Realismo en un día:* medio-alto.
+
+    ```mermaid
+    flowchart LR
+      app["App Expo<br/>(iOS, Android, web)"] -->|REST| ps["projects-service<br/>NestJS · CRUD + composición"]
+      ps -->|Mongoose| db[("MongoDB<br/>proyectos con actividades")]
+      ps -->|"REST POST /evm/calculations"| es["evm-service<br/>NestJS · sin estado"]
+      es --> dom["Dominio EVM puro<br/>TypeScript sin Nest ni Mongo"]
+    ```
+
+  - **C) Gateway y tres servicios, con base de datos por servicio.**
+    - `api-gateway` es la única API REST pública y la que publica OpenAPI.
+    - `projects-service` guarda los proyectos en su propia base de datos.
+    - `activities-service` guarda las actividades en su propia base de datos.
+    - `evm-service` no tiene estado.
+
+    El gateway se comunica con los servicios por el transporte TCP de NestJS. Al borrar un proyecto, un evento `project.deleted` borra sus actividades.
+    - *Ventajas:* es lo más cercano a los microservicios "de libro".
+    - *Riesgos:*
+      - Partir proyecto y actividades en dos servicios separa un mismo agregado: una actividad no existe sin su proyecto.
+      - Borrar un proyecto exige un evento o una saga, y sin un broker el evento se puede perder.
+      - El dashboard necesita agregar datos de dos servicios y luego calcular.
+      - Son 4 procesos y 3 contratos internos.
+    - *Realismo en un día:* bajo.
+
+    ```mermaid
+    flowchart LR
+      app["App Expo"] -->|REST| gw["api-gateway<br/>REST público + OpenAPI"]
+      gw -->|TCP| ps["projects-service"]
+      gw -->|TCP| as["activities-service"]
+      gw -->|TCP| es["evm-service<br/>sin estado"]
+      ps --> pdb[("BD proyectos")]
+      as --> adb[("BD actividades")]
+      ps -.->|"evento project.deleted"| as
+    ```
+
+- **Recomendación de Claude:** B, porque cumple el "enfoque de microservicios" con un límite que se defiende en una frase sin partir el agregado proyecto-actividades, como hace C, y cabe en el día. A queda como plan de contingencia: si B se atrasa, `evm-service` se puede reintegrar como módulo sin tocar el dominio.
+- **Decisión del candidato (2026-12-15):** «D-001 Arquitectura: B, dos servicios. Sigo tu recomendación porque el límite se defiende en una frase: el cálculo EVM es puro y sin estado, la persistencia no. Para mitigar los dos riesgos que señalaste: el contrato entre servicios vive en un paquete compartido del monorepo, así no se duplica; y si evm-service no responde, projects-service devuelve un 503 claro en lugar de indicadores vacíos. A queda como plan de contingencia solo si me quedo sin tiempo.»
+
+## D-002 — Comunicación entre servicios (2026-12-15)
+
+- **Contexto:** aplica solo si D-001 es B, para la llamada entre `projects-service` y `evm-service`, o C, entre el gateway y los servicios. El dashboard necesita los indicadores en la misma respuesta.
+- **Opciones:**
+  - **A) HTTP REST sincrónico** (`POST /evm/calculations`). Es consistente con el "API REST" del enunciado. `evm-service` se documenta con OpenAPI y se prueba con Supertest igual que el otro servicio, y se puede depurar con curl. Hay que configurar timeouts y definir qué pasa cuando el servicio no responde.
+  - **B) Transporte TCP de NestJS microservices** (`ClientProxy` y message patterns). Es la forma idiomática en Nest y requiere menos código HTTP. A cambio, usa un protocolo propio de Nest que no se documenta con OpenAPI ni se prueba con curl, y los tests de integración tienen que levantar el transporte.
+  - **C) Asincrónico con broker** (NATS, RabbitMQ o Redis). Desacopla los servicios en el tiempo, pero el dashboard necesita la respuesta de inmediato. Implementar request-reply sobre un broker agrega complejidad y un contenedor más sin ningún beneficio para este caso.
+- **Recomendación de Claude:** A, porque el enunciado pide REST, los dos servicios usan las mismas herramientas de prueba y documentación, y es lo más fácil de explicar en el video.
+- **Decisión del candidato (2026-12-15):** «D-002, D-003, D-004, D-005, D-006, D-009 y D-010: acepto tus recomendaciones (opción A en todas).»
+
+## D-003 — Modelo de datos: actividades embebidas o en una colección aparte (2026-12-15)
+
+- **Contexto:** una actividad no existe fuera de su proyecto. El dashboard siempre lee el proyecto con todas sus actividades, y al borrar un proyecto hay que borrar sus actividades.
+- **Opciones:**
+  - **A) Embebidas.** Un documento `projects` con un array `activities`, donde cada actividad tiene su propio `_id`.
+    - *Ventajas:* el dashboard se resuelve con una sola lectura, borrar el proyecto borra sus actividades sin cascada manual y las actualizaciones son atómicas a nivel de documento.
+    - *Contras:* el CRUD de actividades usa operadores de array (`$push`, `$pull`, operador posicional) y el documento crece. El límite de 16 MB por documento es irrelevante a esta escala.
+  - **B) Colección `activities` aparte, con `projectId`.**
+    - *Ventajas:* el CRUD de actividades es directo, con un índice por `projectId`.
+    - *Contras:* la cascada es manual (o requiere una transacción), el dashboard necesita dos consultas o un `$lookup`, y existe el riesgo de actividades huérfanas.
+    - Si D-001 es C, esta opción es obligatoria.
+- **Recomendación de Claude:** A, porque el agregado es proyecto más actividades, la lectura dominante es el dashboard completo y se elimina la cascada. La API REST puede exponer igual `/projects/:projectId/activities/:activityId` aunque las actividades estén embebidas.
+- **Decisión del candidato (2026-12-15):** «D-002, D-003, D-004, D-005, D-006, D-009 y D-010: acepto tus recomendaciones (opción A en todas).»
+
+## D-004 — Fecha de corte e historial (OQ-1) (2026-12-15)
+
+- **Contexto:** el % planificado solo tiene sentido referido a una fecha, pero ninguna fórmula del enunciado usa la fecha. OQ-1 está pendiente de respuesta de Trycore. En EVM la fecha de corte (*status date* o *data date*) es una sola para todo el proyecto.
+- **Opciones:**
+  - **A) (supuesto por defecto de OQ-1)** La fecha de corte es un atributo `statusDate` del proyecto, solo informativo, y se guarda únicamente el estado actual. Deja claro a qué fecha se refieren los porcentajes sin agregar cálculos. El líder actualiza la fecha cuando actualiza los avances.
+  - **B) Implícitamente hoy, sin campo.** Es lo más simple, pero los porcentajes quedan sin referencia: un PV registrado ayer se lee como si fuera de hoy.
+  - **C) Un atributo por actividad.** Permite fechas distintas por actividad, pero el consolidado mezclaría indicadores medidos en momentos distintos y perdería sentido.
+  - **D) Historial de cortes.** Cada corte guarda una instantánea de las entradas, lo que permite ver tendencias y una curva S. Es la mejor información para el líder, pero cambia el modelo, los endpoints y el frontend, y no cabe en un día.
+- **Recomendación de Claude:** A, porque da contexto a los porcentajes con un solo campo y respeta que la fecha de corte es del proyecto. D es un buen candidato para la sección "qué haría diferente" de AI_PROCESS.md.
+- **Decisión del candidato (2026-12-15):** «D-002, D-003, D-004, D-005, D-006, D-009 y D-010: acepto tus recomendaciones (opción A en todas).»
+
+## D-005 — Escala de los porcentajes y validación de las entradas (OQ-2) (2026-12-15)
+
+- **Contexto:** hay que definir qué escala usan los porcentajes y qué rangos acepta la API. Una entrada inválida responde 400 con el detalle del campo que falla, y ese error se documenta en OpenAPI.
+- **Opciones:**
+  - **A) Escala 0–100 en la API, el almacenamiento y el dominio, con validación estricta.**
+    - El dominio calcula `BAC × pct / 100`: multiplica primero y divide al final.
+    - La validación exige % planificado y % real entre 0 y 100 inclusive, BAC > 0, AC ≥ 0 y nombre no vacío.
+    - Coincide con el "porcentaje" del enunciado y con lo que el líder escribe en el formulario.
+  - **B) Escala 0–1 en todas partes, con la misma validación.** Es la forma natural en las fórmulas. El riesgo es que alguien envíe 50 queriendo decir 50 %: el sistema lo leería como 5000 % y solo la validación lo detectaría. Además, la unidad se vuelve ambigua en OpenAPI.
+  - **C) Escala 0–100 con validación permisiva.** Acepta BAC ≥ 0 y avance real > 100. El costo es manejar un caso indefinido más: con BAC = 0, PV y EV siempre valen 0 y todos los índices quedan en 0/0. Además, un avance real > 100 % implica EV > BAC; si el alcance creció, lo correcto es aumentar el BAC.
+  - **AC negativo:** se rechaza en todas las opciones. El AC es un acumulado; una nota crédito lo reduce, pero no lo vuelve negativo.
+- **Recomendación de Claude:** A, porque usa la misma unidad que el usuario y el enunciado, y rechaza las entradas que no tienen significado en EVM en lugar de convertirlas en casos indefinidos.
+- **Decisión del candidato (2026-12-15):** «D-002, D-003, D-004, D-005, D-006, D-009 y D-010: acepto tus recomendaciones (opción A en todas).»
+
+## D-006 — Indicadores indefinidos (OQ-4) (2026-12-15)
+
+- **Contexto:** hay cuatro situaciones en las que un indicador no se puede calcular:
+  - CPI con AC = 0.
+  - SPI con PV = 0.
+  - EAC cuando el CPI vale 0 o no existe.
+  - Proyecto sin actividades, donde todo da 0/0.
+
+  JSON no representa `Infinity` ni `NaN`, y `JSON.stringify` los convierte en `null` sin avisar. Si el dominio devolviera `Infinity`, la API emitiría `null` sin explicar por qué.
+- **Opciones:**
+  - **A) `null` más un estado explícito, con respuesta 200.** Cada índice lleva tres campos:
+    - `value`: un número o `null`.
+    - `status`: un enum, por ejemplo `UNDER_BUDGET`, `ON_BUDGET`, `OVER_BUDGET` o `NOT_APPLICABLE`.
+    - `reason`: la causa cuando no aplica, por ejemplo `NO_ACTUAL_COST`, `NO_PLANNED_VALUE`, `NO_EARNED_VALUE` o `NO_ACTIVITIES`.
+
+    El contrato es explícito y se documenta en OpenAPI. El frontend solo muestra lo que recibe y no tiene que deducir nada, con lo que se cumple que la lógica EVM no se duplique en el frontend. El costo es tener más campos.
+  - **B) Solo `null`.** Es lo más simple, pero el frontend tendría que deducir por qué el valor es `null`, y eso duplica lógica de dominio.
+  - **C) Un error (4xx o 422).** Un proyecto recién creado o una actividad sin empezar son estados válidos, no errores del cliente. Responder con error rompe el dashboard y miente sobre la causa. Los errores son para entradas inválidas (D-005).
+  - **D) Valores convencionales (0 o 1).** Un 0 se lee como "desastre" y un 1 como "perfecto", y en estos casos ninguno de los dos es cierto.
+  - *Comportamiento con A:*
+    - CPI = 0 (EV = 0 con AC > 0) sí está definido: `value: 0` y `OVER_BUDGET`. En ese caso el EAC queda en `null` con `NO_EARNED_VALUE`.
+    - En un proyecto sin actividades, las sumas (BAC, PV, EV, AC, CV, SV) valen 0, que sí está definido. Los índices, el EAC y el VAC quedan en `null` con `NO_ACTIVITIES`.
+    - Hay una subdecisión que es convención de Claude, no PMI: si PV = 0 y EV > 0, el SPI no existe, pero SV > 0 indica que la actividad va adelantada. ¿El estado debe ser `AHEAD` con `value: null`, o `NOT_APPLICABLE`?
+- **Recomendación de Claude:** A, porque no inventa números, no trata un estado válido como error y le da al frontend todo lo que necesita sin que tenga que reimplementar el dominio.
+- **Decisión del candidato (2026-12-15):** «D-002, D-003, D-004, D-005, D-006, D-009 y D-010: acepto tus recomendaciones (opción A en todas).»
+- **Decisión del candidato sobre el subcaso PV = 0 y EV > 0 (2026-12-15):** «SPI = null con causa "PV igual a cero", pero con estado AHEAD. La actividad empezó antes de lo planeado y el SV es positivo y está bien definido; marcarla como NOT_APPLICABLE le ocultaría al líder de proyecto que va adelantada. En el caso simétrico de costo (AC = 0 y EV > 0), el estado de CPI sí queda NOT_APPLICABLE, porque lo más probable es un rezago en el registro de costos y no una eficiencia real.»
+- **Revisión de coherencia (Claude, 2026-12-15):** la decisión es coherente con el resto de D-006.
+  - La causa "PV igual a cero" corresponde a `reason: NO_PLANNED_VALUE`.
+  - La asimetría entre costo y cronograma se justifica por la confiabilidad del dato, no por la matemática. PV = 0 es un hecho del plan. AC = 0 con EV > 0 es probablemente un dato incompleto.
+  - Con AC = 0, el EAC también queda en `null` con `reason: NO_ACTUAL_COST` y el VAC lo sigue.
+  - Consecuencia para el contrato: `status` deja de depender de `value`. Un índice puede tener `value: null` y aun así un estado distinto de `NOT_APPLICABLE`, así que el frontend debe leer `status` y no deducirlo de `value`.
+- **Subcaso pendiente: PV = 0 y EV = 0** (nada planeado y nada hecho; SV = 0 bien definido; SPI = 0/0).
+  - **Opciones:**
+    - **A) `ON_SCHEDULE`,** con `value: null` y `reason: NO_PLANNED_VALUE`. Es la misma regla que el subcaso anterior: cuando el SPI no existe, el estado sale del signo del SV.
+    - **B) `NOT_APPLICABLE`.** No hay evidencia de avance ni de plan. Pero entonces la regla deja de ser "el estado sale del SV" y pasa a ser "solo se marca AHEAD".
+  - **Recomendación de Claude:** A, porque aplica una sola regla a los dos subcasos y corresponde al significado en el dominio: la actividad va a tiempo de forma trivial. El proyecto sin actividades sigue siendo `NOT_APPLICABLE` con `NO_ACTIVITIES`.
+  - **Decisión del candidato (2026-12-16):** «PV = 0 y EV = 0: opción A, ON_SCHEDULE. Prefiero una sola regla para los dos subcasos: cuando el SPI es indefinido, el estado del cronograma sale del signo del SV. En el dominio, si no había nada planeado y no se ha hecho nada, la actividad va a tiempo.»
+- **Subcaso resuelto con reglas ya decididas (Claude, 2026-12-16): SPI indefinido con un SV que se redondea a 0.** Por ejemplo, PV = 0 y EV = 0.004.
+  - Por la regla anterior, el estado del cronograma sale del signo del SV.
+  - Por D-007 y D-008, los estados se calculan sobre el valor ya redondeado, para que la etiqueta nunca contradiga el número que se muestra.
+  - Resultado: el SV se muestra como 0.00 y el estado es `ON_SCHEDULE`, no `AHEAD`.
+
+## D-007 — Redondeo y punto flotante (OQ-6) (2026-12-15)
+
+- **Contexto:** en JavaScript, la aritmética con decimales puede producir valores como 1.0000000000000002, que se interpretarían como "bajo presupuesto". Además, si se suman valores ya redondeados, el consolidado se desvía del valor exacto.
+- **Opciones:**
+  - **A) Redondear una sola vez, al final del dominio, y calcular el estado sobre el índice redondeado.**
+    - El dominio calcula todo con precisión completa, y el consolidado sale de sumas sin redondear.
+    - Al final redondea una sola vez: dinero a 2 decimales e índices a 2 decimales.
+    - El usuario nunca ve "1.00" junto a la etiqueta "bajo presupuesto".
+    - Como efecto colateral, redondear a 2 decimales antes de comparar crea una banda implícita de ±0.005: un CPI de 1.004 se muestra como 1.00 y se etiqueta "en presupuesto". Esto se cruza con D-008.
+  - **B) Redondear en la capa de presentación y comparar con tolerancia en el dominio.** El dominio decide el estado con una tolerancia ε (por ejemplo, |índice − 1| < 1e-9) y el mapper de la API redondea al responder. La comparación es exacta, sin banda implícita, pero puede mostrar "1.00" con la etiqueta "bajo presupuesto" cuando el valor real es 1.004. Es una inconsistencia visible.
+  - **C) Aritmética decimal exacta** (decimal.js, Decimal128 de MongoDB o dinero en enteros). Elimina el error de representación en sumas y productos. Pero los índices siguen siendo divisiones que no terminan (145/164) y hay que redondearlos igual, y agrega una dependencia y conversiones (Decimal128 ↔ string).
+  - **D) Redondear en cada paso.** Acumula errores, y el consolidado de valores redondeados se desvía del exacto.
+- **Recomendación de Claude:** A, porque hay un solo lugar donde se redondea y lo que el usuario ve siempre coincide con la etiqueta. Los decimales se definen como constantes con nombre.
+  - Con esta opción, los valores del proyecto en el caso de referencia quedan en CPI 0.88, SPI 0.97, EAC 67862.07 y VAC −7862.07.
+  - Advertencia: la función de redondeo necesita tests propios. `Math.round` redondea −2.5 a −2, y 1.005 se representa internamente como 1.00499…
+- **Decisión del candidato (2026-12-15):** «D-007 y D-008: redondeo a 2 decimales una sola vez al final del dominio, y el estado de CPI y SPI (por debajo, igual o por encima de 1) se calcula sobre ese valor redondeado. No sigo tu recomendación de comparar de forma exacta, porque así la etiqueta nunca contradice el número que ve el líder de proyecto. Asumo la banda implícita de ±0,005 y la documento.»
+- **Aclaración posterior (2026-12-16):** el candidato interpretó mal "comparación exacta" en la recomendación A de D-008 (ver la aclaración en D-008). La frase "No sigo tu recomendación de comparar de forma exacta" se basa en esa mala interpretación. En D-007 el candidato eligió la opción A: redondear una sola vez al final del dominio y calcular el estado sobre el valor redondeado. Esa era la recomendación de Claude, así que el candidato sí la siguió. Esta entrada no cuenta como una decisión en la que no se siguió a la IA.
+
+## D-008 — Estado cuando el índice es igual a 1 (OQ-5) (2026-12-15)
+
+- **Contexto:** el enunciado solo define qué significa un índice > 1 o < 1. OQ-5 está pendiente de respuesta de Trycore. Sea cual sea la opción, Claude recomienda que el API devuelva un código (enum) y también el texto de la interpretación, porque el enunciado pide que "el API retorne la interpretación". Los textos serían "Bajo presupuesto", "En presupuesto" y "Sobre presupuesto" para el CPI, y "Adelantado", "A tiempo" y "Atrasado" para el SPI.
+- **Opciones:**
+  - **A) (supuesto por defecto de OQ-5)** Tres estados, con comparación exacta sobre el valor redondeado de D-007: > 1 favorable, = 1 en línea, < 1 desfavorable.
+    - Es fiel al enunciado: solo agrega el estado que faltaba.
+    - Con D-007 A, "exacto" significa "exacto a 2 decimales".
+    - Resultado en el caso de referencia: Desarrollo "En presupuesto", Pruebas "A tiempo" y el proyecto "Atrasado" (SPI 0.97).
+  - **B) Tres estados con una banda de tolerancia configurable.** Por ejemplo, 0.95–1.05 significa "en línea". Es una convención, no PMI. Refleja cómo se gestionan los proyectos en la práctica, donde una variación pequeña no es una alarma. Pero sin un dato de Trycore el umbral es arbitrario, y cambia la etiqueta del SPI del proyecto en el caso de referencia a "en línea".
+  - **C) Dos estados: ≥ 1 favorable y < 1 desfavorable.** Es lo más simple, pero clasificar un CPI de exactamente 1 como "bajo presupuesto" afirma algo que no está pasando.
+- **Recomendación de Claude:** A como decisión provisional, con el umbral definido como constante con nombre para poder pasar a B sin tocar la lógica si Trycore responde.
+- **Decisión del candidato (2026-12-15):** «D-007 y D-008: redondeo a 2 decimales una sola vez al final del dominio, y el estado de CPI y SPI (por debajo, igual o por encima de 1) se calcula sobre ese valor redondeado. No sigo tu recomendación de comparar de forma exacta, porque así la etiqueta nunca contradice el número que ve el líder de proyecto. Asumo la banda implícita de ±0,005 y la documento.»
+- **Aclaración posterior (2026-12-15):** el candidato interpretó mal "comparación exacta" en la recomendación A. Esa recomendación ya calculaba el estado sobre el índice redondeado de D-007 ("exacto a 2 decimales"), así que en D-008 el candidato sí siguió la recomendación de Claude. Esta entrada no cuenta como una decisión en la que no se siguió a la IA.
+
+## D-009 — Consolidación del EAC del proyecto (OQ-3) (2026-12-15)
+
+- **Contexto:** con el caso de referencia, ΣBAC / CPI del proyecto da ≈ 67862.07 y la suma de los EAC por actividad da 68000. La explicación está en `docs/evm/reference-case.md`.
+- **Opciones:**
+  - **A) ΣBAC / CPI del proyecto.**
+    - Es la lectura literal del enunciado: la misma fórmula aplicada sobre los valores consolidados.
+    - Mantiene EAC = BAC / CPI y VAC = BAC − EAC también a nivel de proyecto.
+    - Siempre existe cuando existe el CPI del proyecto, para lo cual basta una actividad con AC > 0.
+  - **B) Suma de los EAC por actividad.** Proyecta cada actividad con su propio rendimiento, lo que es más fino cuando las eficiencias son distintas. El problema es que basta una actividad con EAC indefinido para que la suma quede indefinida, por ejemplo una que no ha empezado y tiene AC = 0. Eso es normal en un proyecto real. Para evitarlo habría que inventar una convención, como usar su BAC en lugar del EAC.
+  - **C) Devolver ambos,** uno como principal y otro como informativo. Da más información, pero dos EAC distintos en un dashboard que debe leerse "de un vistazo" confunden.
+- **Recomendación de Claude:** A, porque sigue el enunciado, es consistente con el resto de los indicadores consolidados y no se rompe con actividades sin empezar. Claude no tiene certeza de que el PMI prescriba alguno de los dos métodos.
+- **Decisión del candidato (2026-12-15):** «D-002, D-003, D-004, D-005, D-006, D-009 y D-010: acepto tus recomendaciones (opción A en todas).»
+
+## D-010 — Alcance de "tiempo real" (OQ-7) (2026-12-15)
+
+- **Contexto:** OQ-7 está pendiente de respuesta de Trycore. Aparte de cómo se actualiza la vista, hay que decidir si los indicadores se calculan en cada lectura o se calculan al escribir y se guardan. Si se guardan, son datos derivados que pueden quedar desactualizados, por ejemplo si cambia una regla de redondeo.
+- **Opciones:**
+  - **A) (supuesto por defecto de OQ-7)** El backend calcula los indicadores en cada lectura, sin guardarlos, y el dashboard se refresca después de cada guardado. Los indicadores nunca quedan desactualizados y el costo de calcularlos es despreciable. No cubre el caso de varios usuarios editando a la vez.
+  - **B) A más polling periódico.** Es barato y permite ver cambios de otros usuarios, pero con un retraso de N segundos y con tráfico constante.
+  - **C) Enviar los cambios a todos los clientes** con WebSockets o SSE, mediante un gateway de NestJS. Es tiempo real multiusuario de verdad, pero agrega un canal nuevo, manejo de reconexión y más tests, y con D-001 B hay que decidir qué servicio emite los eventos.
+  - **D) Previsualizar los indicadores mientras se edita,** llamando a un endpoint de cálculo con debounce. Da "tiempo real" mientras el usuario escribe sin duplicar lógica en el frontend, pero la interfaz queda atada a la latencia de red.
+- **Recomendación de Claude:** A, porque es la lectura más directa de "ver el resultado del análisis en tiempo real" para un solo líder de proyecto, y C se puede agregar después sin cambiar el dominio.
+- **Decisión del candidato (2026-12-15):** «D-002, D-003, D-004, D-005, D-006, D-009 y D-010: acepto tus recomendaciones (opción A en todas).»
+
+## D-011 — Script de inicialización de la base de datos (OQ-9) (2026-12-15)
+
+- **Contexto:** el README debe incluir "el script de inicialización de la base de datos". En este Mac se usa Podman, y su VM no puede montar archivos ubicados en `~/Documents`, así que un script montado como volumen en el contenedor de mongo no funcionaría.
+- **Opciones:**
+  - **A) Un script de mongosh en `docker-entrypoint-initdb.d` que crea la colección y los índices.** Es el mecanismo estándar de la imagen oficial de mongo. Solo se ejecuta la primera vez, con el volumen vacío. En este Mac exige construir una imagen propia de mongo que incluya el script.
+  - **B) A más la carga del caso de referencia como proyecto de ejemplo.** Tiene las mismas restricciones que A, y además deja la demo lista para usar.
+  - **C) Un script de Node (`npm run seed`) del servicio dueño de los datos.** Usa los modelos de Mongoose para crear los índices y cargar el caso de referencia. Valida los datos con el mismo esquema que la API, funciona con Podman, con Docker y sin contenedores, y se puede ejecutar varias veces si se hace idempotente. Agrega un comando al README.
+- **Recomendación de Claude:** C con el caso de referencia, porque funciona igual en cualquier entorno, valida los datos con el esquema real y deja la demo lista con el caso ya verificado.
+- **Decisión del candidato (2026-12-15):** «D-011: no sigo tu recomendación de npm run seed. Elijo un script mongosh (scripts/mongo-init.js) montado en docker-entrypoint-initdb.d, con índices y el caso de referencia, porque el enunciado pide literalmente "el script de inicialización de la base de datos" y así corre solo con docker compose up, sin depender de tener Node ni la app instalados. Acepto que no reutiliza las validaciones de Mongoose.»
+- **No sigue la recomendación de Claude.**
+
+## D-012 — Librería de gráficas para Expo, incluida la web (2026-12-15)
+
+- **Contexto:** se necesita una gráfica de barras agrupadas que compare PV, EV y AC por actividad, y que funcione en Expo nativo y en web para la demo. Claude no ha verificado las versiones actuales de estas librerías. Antes de decidir conviene hacer un spike de unos 30 minutos con la versión de Expo SDK que se instale.
+- **Opciones:**
+  - **A) react-native-gifted-charts,** que se apoya en react-native-svg. Trae barras agrupadas. Debería funcionar en web a través de react-native-svg y react-native-web, pero falta confirmarlo.
+  - **B) Victory Native XL** (`victory-native` v40 o superior, sobre Skia y Reanimated). Tiene muy buen rendimiento en nativo, pero en web Skia necesita cargar CanvasKit (WASM), lo que exige configuración extra en Expo web.
+  - **C) react-native-svg con barras dibujadas a mano.** No depende de ninguna librería de gráficas y da control total, pero hay que construir ejes, leyenda y escalas, lo que significa más código y más tests de UI.
+  - **D) react-native-chart-kit.** Es simple y popular, pero según lo que Claude recuerda no tiene barras agrupadas y su mantenimiento ha sido irregular. Habría que verificarlo.
+- **Recomendación de Claude:** A, con C como respaldo si el spike falla en web, porque es la opción con menos configuración que cubre barras agrupadas en las tres plataformas.
+- **Decisión del candidato (2026-12-15):** «D-012: gifted-charts, condicionado al spike de 30 minutos al inicio de la Fase 5. Si falla en Expo web, uso SVG propio.»
+
+## D-013 — Uso de Jira y su lugar en las prioridades (OQ-10) (2026-12-15)
+
+- **Contexto:** el enunciado valora que las tareas se organicen en Jira. CLAUDE.md lo puso como último deseable, y la regla "no empieces un deseable mientras falte algo obligatorio" impide empezarlo pronto. Pero un tablero creado después del trabajo se nota en las fechas.
+- **Opciones:**
+  - **A) Usarlo desde ya, de forma liviana.** Un epic, una historia por cada rama feature, y la clave de Jira en el nombre de la rama (`feature/EVM-3-evm-domain`) y en el PR.
+    - Toma entre 20 y 30 minutos hoy y deja visible en el historial la relación entre tarea, rama y PR.
+    - Exige hacer una excepción explícita a la regla de prioridades de CLAUDE.md y cambiar la convención de nombres de rama.
+  - **B) Usarlo al final, como último deseable.** Respeta la regla, pero el tablero sería una reconstrucción hecha después del trabajo.
+  - **C) No usarlo y organizar las tareas con GitHub Issues o Projects.** No cuesta nada, pero no es Jira, que es lo que Trycore nombró.
+- **Recomendación de Claude:** A, porque cuesta poco si se hace hoy y no se puede hacer creíble después, aunque requiere aprobar la excepción a la regla de prioridades.
+- **Decisión del candidato (2026-12-15):** «D-013: no uso Jira, que no estaba entre tus opciones. Es un deseable, no un requisito, y prefiero invertir ese tiempo en lo que más pesa en la evaluación: el código obligatorio, AI_PROCESS.md y el video.»
+- **No sigue la recomendación de Claude.**
+
+## D-014 — Cómo llega `scripts/mongo-init.js` al contenedor de MongoDB (2026-12-15)
+
+- **Contexto:** D-011 decidió un script mongosh en `docker-entrypoint-initdb.d`. Además, el mismo `docker-compose.yml` debe funcionar con `docker compose`, que es lo que ejecutará Trycore, y con Podman en el Mac del candidato. Según una sesión anterior en este Mac, la VM de Podman no puede montar archivos ubicados en `~/Documents`, que es donde está el repositorio. Claude no lo ha vuelto a comprobar en esta sesión; una prueba de 2 minutos lo confirmaría.
+- **Opciones:**
+  - **A) Montar el script como volumen** (`./scripts/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro`).
+    - Es lo estándar y lo más simple, y coincide literalmente con "montado" en D-011.
+    - Funciona con Docker.
+    - En este Mac, con Podman, fallaría si la limitación sigue vigente.
+  - **B) Imagen propia mínima.** El servicio `mongo` se construye con un Dockerfile que parte de la imagen oficial de mongo y copia el script a `docker-entrypoint-initdb.d` (con COPY).
+    - Funciona igual con Docker y con Podman, porque no depende de los permisos de montaje del host.
+    - El script se ejecuta desde la misma carpeta, pero llega copiado y no montado.
+    - Si el script cambia, hay que reconstruir con `--build`.
+  - **C) A más un segundo archivo compose para Podman.** Funciona en los dos entornos, pero ya no es "el mismo archivo".
+  - **D) A, y mover el repositorio fuera de `~/Documents` en este Mac.** No cambia nada del repositorio. Es una solución local que Trycore nunca vería.
+- **Recomendación de Claude:** B, porque es la única opción en la que el mismo archivo funciona en los dos entornos sin depender del host. Si la prueba de 2 minutos muestra que Podman sí puede montar el archivo, A es más simple.
+- **Decisión del candidato (2026-12-15):** «D-014: acepto tu recomendación de una imagen mínima de mongo que copie scripts/mongo-init.js a docker-entrypoint-initdb.d, porque funciona igual con Docker y con Podman y no depende de los montajes de la VM.»
+
+## D-015 — Herramienta del monorepo y contenido del paquete compartido de contrato (2026-12-15)
+
+- **Contexto:** D-001 decidió que el contrato entre servicios vive en un paquete compartido del monorepo. Hay que elegir con qué herramienta se resuelve ese paquete en desarrollo, en las pruebas (Jest) y en los builds de Docker. En cualquier opción, el contexto de build de los Dockerfiles tiene que ser la raíz del repositorio, para que la imagen incluya el paquete.
+- **Opciones:**
+  - **A) npm workspaces.** Ya viene con npm, así que no hay nada que instalar. El paquete `packages/contracts` contiene solo tipos y enums de TypeScript, sin decoradores ni dependencias en tiempo de ejecución, y se compila con `tsc`.
+  - **B) pnpm workspaces.** Es más rápido y más estricto con las dependencias. A cambio, quien ejecute el proyecto necesita pnpm (vía corepack), y Metro (Expo) ha tenido históricamente problemas con los symlinks de pnpm. Claude no está seguro del estado actual y habría que verificarlo.
+  - **C) Nx.** Trae generadores, grafo de tareas y caché, pero tiene una curva de aprendizaje y una configuración desproporcionadas para un día de trabajo.
+  - **D) Sin herramienta, con `paths` de TypeScript.** No requiere gestor, pero Nest, Jest y Docker necesitan configuración extra (por ejemplo, tsconfig-paths) para resolver las rutas en tiempo de ejecución, y eso es frágil.
+- **Recomendación de Claude:** A, porque es la opción que no agrega herramientas y la más fácil de explicar.
+- **Pregunta abierta:** si la app Expo también debe consumir tipos compartidos para la API pública. Es una decisión distinta, porque la de D-001 se refiere al contrato entre servicios.
+- **Decisión del candidato (2026-12-15):** «D-015: acepto npm workspaces. Es suficiente para un monorepo de este tamaño y no agrega herramientas.»
