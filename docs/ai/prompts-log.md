@@ -370,3 +370,11 @@ Acepto el subcaso del PATCH: name y statusDate se pueden omitir pero no pueden s
 ~~~~text
 Revisé el PR #4. Merge.
 ~~~~
+
+---
+
+**16/12/2026, 1:17:45 a. m.**
+
+~~~~text
+Respóndeme en español de aquí en adelante.
+~~~~
