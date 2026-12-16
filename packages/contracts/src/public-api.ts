@@ -56,3 +56,12 @@ export interface ErrorResponse {
   message: string | string[];
   error: string;
 }
+
+/**
+ * A 400 of projects-service: the standard body plus the Spanish messages of each field that
+ * failed, keyed by its name (D-031). Absent when the 400 is not about the body, such as a
+ * malformed id.
+ */
+export interface ValidationErrorResponse extends ErrorResponse {
+  errors?: Record<string, string[]>;
+}

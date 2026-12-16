@@ -9,7 +9,7 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { ErrorResponseDto } from '../common/error-response.dto';
+import { ErrorResponseDto, ValidationErrorResponseDto } from '../common/error-response.dto';
 import { ParseObjectIdPipe } from '../common/parse-object-id.pipe';
 import { PROJECT_ID_DESCRIPTION, PROJECT_ID_PARAM } from '../projects/projects.controller';
 import { ProjectIndicatorsResponseDto } from './dto/project-indicators-response.dto';
@@ -30,7 +30,7 @@ export class IndicatorsController {
   })
   @ApiParam({ name: PROJECT_ID_PARAM, description: PROJECT_ID_DESCRIPTION })
   @ApiOkResponse({ type: ProjectIndicatorsResponseDto, description: 'The indicators.' })
-  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Malformed projectId.' })
+  @ApiBadRequestResponse({ type: ValidationErrorResponseDto, description: 'Malformed projectId.' })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'No project with that id.' })
   @ApiInternalServerErrorResponse({
     type: ErrorResponseDto,

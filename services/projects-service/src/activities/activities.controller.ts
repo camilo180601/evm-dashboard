@@ -9,7 +9,7 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { ErrorResponseDto } from '../common/error-response.dto';
+import { ErrorResponseDto, ValidationErrorResponseDto } from '../common/error-response.dto';
 import { ParseObjectIdPipe } from '../common/parse-object-id.pipe';
 import { ActivityResponseDto } from '../projects/dto/project-response.dto';
 import { PROJECT_ID_DESCRIPTION, PROJECT_ID_PARAM } from '../projects/projects.controller';
@@ -39,7 +39,7 @@ export class ActivitiesController {
   })
   @ApiCreatedResponse({ type: ActivityResponseDto, description: 'Activity created.' })
   @ApiBadRequestResponse({
-    type: ErrorResponseDto,
+    type: ValidationErrorResponseDto,
     description: 'Invalid or unknown body field (D-005), or malformed projectId.',
   })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'No project with that id.' })
@@ -57,7 +57,10 @@ export class ActivitiesController {
   })
   @ApiParam({ name: ACTIVITY_ID_PARAM, description: ACTIVITY_ID_DESCRIPTION })
   @ApiOkResponse({ type: ActivityResponseDto, description: 'The updated activity.' })
-  @ApiBadRequestResponse({ type: ErrorResponseDto, description: INVALID_ACTIVITY_DESCRIPTION })
+  @ApiBadRequestResponse({
+    type: ValidationErrorResponseDto,
+    description: INVALID_ACTIVITY_DESCRIPTION,
+  })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: ACTIVITY_NOT_FOUND_DESCRIPTION })
   update(
     @Param(PROJECT_ID_PARAM, ParseObjectIdPipe) projectId: string,
@@ -76,7 +79,7 @@ export class ActivitiesController {
   @ApiParam({ name: ACTIVITY_ID_PARAM, description: ACTIVITY_ID_DESCRIPTION })
   @ApiNoContentResponse({ description: 'Activity deleted.' })
   @ApiBadRequestResponse({
-    type: ErrorResponseDto,
+    type: ValidationErrorResponseDto,
     description: 'Malformed projectId or activityId.',
   })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: ACTIVITY_NOT_FOUND_DESCRIPTION })
