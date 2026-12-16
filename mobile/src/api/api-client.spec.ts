@@ -145,6 +145,15 @@ describe('createApiClient', () => {
       expect(error.isServiceUnavailable).toBe(false);
     });
 
+    it('sends a number that could not be read as null, for the API to reject', async () => {
+      fetchFn.mockResolvedValue(jsonResponse(201, DESIGN));
+
+      await client.createActivity(PROJECT.id, { ...DESIGN, actualCost: Number.NaN });
+
+      const [, init] = fetchFn.mock.calls[0] ?? [];
+      expect(JSON.parse(String(init?.body))).toMatchObject({ actualCost: null });
+    });
+
     it('keeps the messages of each field of a 400 (D-031)', async () => {
       fetchFn.mockResolvedValue(
         jsonResponse(400, {
