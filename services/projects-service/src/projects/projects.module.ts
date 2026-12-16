@@ -10,6 +10,6 @@ const projectModel = MongooseModule.forFeature([{ name: Project.name, schema: Pr
   imports: [projectModel],
   controllers: [ProjectsController],
   providers: [ProjectsService],
-  exports: [projectModel],
+  exports: [projectModel, ProjectsService],
 })
 export class ProjectsModule {}
