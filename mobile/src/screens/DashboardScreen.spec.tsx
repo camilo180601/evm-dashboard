@@ -1,25 +1,21 @@
 import type { ProjectResponse, ProjectSummary } from '@evm-dashboard/contracts';
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
-import { Dimensions } from 'react-native';
 import type { ApiClient } from '../api/api-client';
 import { ApiError } from '../api/api-error';
 import { fakeClient, withClient } from '../test-support/fake-client';
 import {
+  DESIGN,
+  INDICATORS,
   PROJECT,
   PROJECT_SUMMARY,
   SECOND_PROJECT,
   SECOND_PROJECT_SUMMARY,
 } from '../test-support/fixtures';
+import { setNarrowWindow, setWideWindow } from '../test-support/window';
 import { DashboardScreen } from './DashboardScreen';
 
-const NARROW_WINDOW = { width: 390, height: 844, scale: 3, fontScale: 1 };
-const WIDE_WINDOW = { width: 1280, height: 800, scale: 2, fontScale: 1 };
 const NAME_EMPTY = 'El nombre no puede estar vacío';
 const PROJECTS_BY_ID = new Map([PROJECT, SECOND_PROJECT].map((project) => [project.id, project]));
-
-function setWindow(window: typeof NARROW_WINDOW) {
-  Dimensions.set({ window, screen: window });
-}
 
 /** listProjects answers each call with the next list, and keeps answering the last one. */
 function listing(first: ProjectSummary[], ...later: ProjectSummary[][]) {
@@ -45,7 +41,7 @@ async function renderScreen(overrides: Partial<ApiClient>) {
 }
 
 describe('DashboardScreen', () => {
-  beforeEach(() => setWindow(NARROW_WINDOW));
+  beforeEach(setNarrowWindow);
 
   it('selects the first project and shows it under a picker on a narrow screen', async () => {
     await renderScreen({ listProjects: listing([PROJECT_SUMMARY, SECOND_PROJECT_SUMMARY]) });
@@ -58,7 +54,7 @@ describe('DashboardScreen', () => {
   });
 
   it('switches project from the sidebar on a wide screen', async () => {
-    setWindow(WIDE_WINDOW);
+    setWideWindow();
     const user = userEvent.setup();
     await renderScreen({ listProjects: listing([PROJECT_SUMMARY, SECOND_PROJECT_SUMMARY]) });
 
@@ -189,6 +185,39 @@ describe('DashboardScreen', () => {
     expect(await screen.findByText('Proyecto no encontrado')).toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByText(/Se eliminará/)).not.toBeOnTheScreen();
+  });
+
+  it('reloads the project, its indicators and the list after an activity is saved (D-010)', async () => {
+    const user = userEvent.setup();
+    const recalculated = {
+      ...INDICATORS.project.costPerformanceIndex,
+      value: 1.5,
+    };
+    const getIndicators = jest
+      .fn()
+      .mockResolvedValueOnce(INDICATORS)
+      .mockResolvedValue({
+        ...INDICATORS,
+        activities: INDICATORS.activities.map((activity) => ({
+          ...activity,
+          indicators: { ...activity.indicators, costPerformanceIndex: recalculated },
+        })),
+      });
+    const listProjects = listing([PROJECT_SUMMARY]);
+    const getProject = projectsById();
+    const updateActivity = jest.fn(() => Promise.resolve({ ...DESIGN, actualCost: 4000 }));
+    await renderScreen({ listProjects, getProject, getIndicators, updateActivity });
+
+    expect(await screen.findByLabelText('1,25, Bajo presupuesto')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Editar actividad Diseño' }));
+    await user.clear(screen.getByLabelText('Costo real (AC)'));
+    await user.type(screen.getByLabelText('Costo real (AC)'), '4.000');
+    await user.press(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByLabelText('1,50, Bajo presupuesto')).toBeOnTheScreen();
+    expect(getIndicators).toHaveBeenCalledTimes(2);
+    expect(getProject).toHaveBeenCalledTimes(2);
+    expect(listProjects).toHaveBeenCalledTimes(2);
   });
 
   it('offers to retry when the selected project cannot be loaded', async () => {

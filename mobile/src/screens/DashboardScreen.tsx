@@ -1,6 +1,6 @@
 import type { CreateProjectRequest, ProjectResponse } from '@evm-dashboard/contracts';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApiClient } from '../api/api-client-context';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -8,35 +8,31 @@ import { ProjectDashboard } from '../components/ProjectDashboard';
 import { ProjectFormModal } from '../components/ProjectFormModal';
 import { ProjectList } from '../components/ProjectList';
 import { ProjectPicker } from '../components/ProjectPicker';
-import { useAction } from '../hooks/use-action';
-import { useProject, useProjects } from '../hooks/use-projects';
+import { useDialogAction } from '../hooks/use-dialog-action';
+import { useIndicators, useProject, useProjects } from '../hooks/use-projects';
+import { useWideLayout } from '../hooks/use-wide-layout';
 import { colors, layout, spacing } from '../theme/tokens';
 import { resolveSelection, withoutDeleted } from './project-selection';
-
-/** null while closed; inside, the project to edit or null to create one. */
-interface ProjectFormState {
-  project: ProjectResponse | null;
-}
 
 const NO_DELETED_PROJECTS: ReadonlySet<string> = new Set();
 
 /** The only screen: a project list (sidebar or picker, D-026) and the selected project. */
 export function DashboardScreen() {
   const client = useApiClient();
-  const { width } = useWindowDimensions();
+  const wide = useWideLayout();
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [deletedIds, setDeletedIds] = useState(NO_DELETED_PROJECTS);
-  const [form, setForm] = useState<ProjectFormState | null>(null);
-  const [deleting, setDeleting] = useState<ProjectResponse | null>(null);
 
   const loadedProjects = useProjects();
   const projects = withoutDeleted(loadedProjects, deletedIds);
   const selectedId = resolveSelection(projects, chosenId);
   const project = useProject(selectedId);
+  const indicators = useIndicators(selectedId);
   const reloadProjects = loadedProjects.reload;
   const reloadProject = project.reload;
+  const reloadIndicators = indicators.reload;
 
-  const save = useAction(
+  const form = useDialogAction(
     useCallback(
       async (editing: ProjectResponse | null, request: CreateProjectRequest) => {
         if (editing === null) {
@@ -45,50 +41,37 @@ export function DashboardScreen() {
         } else {
           await client.updateProject(editing.id, request);
           reloadProject();
+          reloadIndicators();
         }
         reloadProjects();
       },
-      [client, reloadProject, reloadProjects],
+      [client, reloadProject, reloadIndicators, reloadProjects],
     ),
   );
 
-  const remove = useAction(
+  const removal = useDialogAction(
     useCallback(
-      async (projectId: string) => {
-        await client.deleteProject(projectId);
-        setDeletedIds((current) => new Set(current).add(projectId));
+      async ({ id }: ProjectResponse) => {
+        await client.deleteProject(id);
+        setDeletedIds((current) => new Set(current).add(id));
         reloadProjects();
       },
       [client, reloadProjects],
     ),
   );
 
-  const openForm = (editing: ProjectResponse | null) => {
-    save.reset();
-    setForm({ project: editing });
-  };
-  const openDelete = (target: ProjectResponse) => {
-    remove.reset();
-    setDeleting(target);
-  };
-  const submit = async (request: CreateProjectRequest) => {
-    if (form !== null && (await save.run(form.project, request))) {
-      setForm(null);
-    }
-  };
-  const confirmDelete = async () => {
-    if (deleting !== null && (await remove.run(deleting.id))) {
-      setDeleting(null);
-    }
-  };
+  const reloadAfterActivityChange = useCallback(() => {
+    reloadProject();
+    reloadIndicators();
+    reloadProjects();
+  }, [reloadProject, reloadIndicators, reloadProjects]);
 
   const listProps = {
     projects,
     selectedId,
     onSelect: setChosenId,
-    onCreate: () => openForm(null),
+    onCreate: () => form.open(null),
   };
-  const wide = width >= layout.wideMinWidth;
   const hasProjects = (projects.data?.length ?? 0) > 0;
 
   return (
@@ -105,28 +88,34 @@ export function DashboardScreen() {
         )}
         <ScrollView style={styles.main} contentContainerStyle={styles.mainContent}>
           {selectedId === null ? null : (
-            <ProjectDashboard project={project} onEdit={openForm} onDelete={openDelete} />
+            <ProjectDashboard
+              project={project}
+              indicators={indicators}
+              onEdit={form.open}
+              onDelete={removal.open}
+              onActivitiesChanged={reloadAfterActivityChange}
+            />
           )}
         </ScrollView>
       </View>
-      {form === null ? null : (
+      {form.dialog === null ? null : (
         <ProjectFormModal
-          project={form.project}
-          pending={save.pending}
-          error={save.error}
-          onSave={(request) => void submit(request)}
-          onCancel={() => setForm(null)}
+          project={form.dialog.target}
+          pending={form.pending}
+          error={form.error}
+          onSave={form.submit}
+          onCancel={form.close}
         />
       )}
       <ConfirmDialog
-        visible={deleting !== null}
+        visible={removal.dialog !== null}
         title="Eliminar proyecto"
-        message={`Se eliminará “${deleting?.name ?? ''}” con todas sus actividades. Esta acción no se puede deshacer.`}
+        message={`Se eliminará “${removal.dialog?.target.name ?? ''}” con todas sus actividades. Esta acción no se puede deshacer.`}
         confirmLabel="Eliminar"
-        pending={remove.pending}
-        error={remove.error}
-        onConfirm={() => void confirmDelete()}
-        onCancel={() => setDeleting(null)}
+        pending={removal.pending}
+        error={removal.error}
+        onConfirm={removal.submit}
+        onCancel={removal.close}
       />
     </SafeAreaView>
   );

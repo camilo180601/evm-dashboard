@@ -1,19 +1,28 @@
-import type { ProjectResponse } from '@evm-dashboard/contracts';
+import type { ProjectIndicatorsResponse, ProjectResponse } from '@evm-dashboard/contracts';
 import { StyleSheet, View } from 'react-native';
 import type { Resource } from '../hooks/use-resource';
 import { spacing } from '../theme/tokens';
+import { ActivitiesSection } from './ActivitiesSection';
 import { ErrorState } from './ErrorState';
 import { LoadingState } from './LoadingState';
 import { ProjectHeader } from './ProjectHeader';
 
 interface ProjectDashboardProps {
   project: Resource<ProjectResponse>;
+  indicators: Resource<ProjectIndicatorsResponse>;
   onEdit: (project: ProjectResponse) => void;
   onDelete: (project: ProjectResponse) => void;
+  onActivitiesChanged: () => void;
 }
 
-/** The selected project. The activities table and the indicators panel are added below it. */
-export function ProjectDashboard({ project, onEdit, onDelete }: Readonly<ProjectDashboardProps>) {
+/** The selected project and its activities. */
+export function ProjectDashboard({
+  project,
+  indicators,
+  onEdit,
+  onDelete,
+  onActivitiesChanged,
+}: Readonly<ProjectDashboardProps>) {
   if (project.error !== null) {
     return (
       <ErrorState
@@ -33,6 +42,11 @@ export function ProjectDashboard({ project, onEdit, onDelete }: Readonly<Project
         project={current}
         onEdit={() => onEdit(current)}
         onDelete={() => onDelete(current)}
+      />
+      <ActivitiesSection
+        project={current}
+        indicators={indicators}
+        onChanged={onActivitiesChanged}
       />
     </View>
   );
