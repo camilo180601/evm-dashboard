@@ -146,7 +146,7 @@ describe('GET /projects/:projectId/indicators', () => {
     expect(response.status).toBe(HttpStatus.BAD_REQUEST);
     expect(response.body).toEqual({
       statusCode: HttpStatus.BAD_REQUEST,
-      message: 'projectId must be a 24-character hexadecimal id',
+      message: 'El parámetro projectId debe ser un id hexadecimal de 24 caracteres',
       error: 'Bad Request',
     });
   });
