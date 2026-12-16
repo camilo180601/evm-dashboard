@@ -81,7 +81,7 @@ Contiene los tipos de la petición y la respuesta de `POST /evm/calculations`, y
 
 ## API pública de projects-service
 
-Todos los errores usan el formato estándar de NestJS `{ statusCode, message, error }` ([D-019](ai/decisions-log.md)). Un id que no es un ObjectId de 24 caracteres hexadecimales responde 400 con un mensaje que nombra el parámetro, no 404 ([D-020](ai/decisions-log.md)). Los campos desconocidos en el cuerpo responden 400. En las rutas de actividades, el 404 distingue si falta el proyecto o si falta la actividad dentro de un proyecto que sí existe.
+Todos los errores usan el formato estándar de NestJS `{ statusCode, message, error }` ([D-019](ai/decisions-log.md)). Los 400 de validación del cuerpo traen además `errors`, con los mensajes en español de cada campo que falló, por ejemplo `{ "statusDate": ["La fecha de corte debe tener el formato AAAA-MM-DD"] }`; `message` lleva los mismos mensajes en una lista ([D-031](ai/decisions-log.md)). Así la app marca el campo que falla sin conocer ninguna regla. Un id que no es un ObjectId de 24 caracteres hexadecimales responde 400 con un mensaje que nombra el parámetro, no 404 ([D-020](ai/decisions-log.md)). Los campos desconocidos en el cuerpo responden 400. En las rutas de actividades, el 404 distingue si falta el proyecto o si falta la actividad dentro de un proyecto que sí existe.
 
 | Método y ruta | Éxito | Errores | Qué hace |
 |---|---|---|---|
