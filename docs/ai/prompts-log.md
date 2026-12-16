@@ -362,3 +362,11 @@ Acepto el subcaso del PATCH: name y statusDate se pueden omitir pero no pueden s
   URLs read: https://www.mongodb.com/docs/drivers/node/current/compatibility/, https://www.mongodb.com/docs/drivers/compatibility/?driver-language=javascript&javascript-driver-framework=nodejs, https://mongoosejs.com/docs/compatibility.html
 </agent-message>
 ~~~~
+
+---
+
+**16/12/2026, 1:17:12 a. m.**
+
+~~~~text
+Revisé el PR #4. Merge.
+~~~~
