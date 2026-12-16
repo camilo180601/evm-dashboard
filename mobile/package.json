@@ -39,9 +39,8 @@
       "<rootDir>/src/test-support/jest-setup.ts"
     ],
     "collectCoverageFrom": [
-      "src/api/**/*.{ts,tsx}",
-      "src/hooks/**/*.ts",
-      "src/theme/**/*.ts"
+      "src/**/*.{ts,tsx}",
+      "!src/test-support/**"
     ],
     "coverageDirectory": "coverage",
     "coverageThreshold": {
