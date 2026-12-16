@@ -522,3 +522,19 @@ Claude los resolvió con la regla ya decidida, sin consultar, y los dejó a revi
 - **iOS (simulador) y Android (emulador), con Expo Go y el backend real:** el panel, las tarjetas, la tabla y la gráfica muestran el caso de referencia exacto. La gráfica de gifted-charts se ve correcta, con el eje en es-CO.
 - **Con evm-service detenido**, la app muestra "Indicadores no disponibles". Una actividad se editó y se guardó, y la tabla se actualizó. Al volver el servicio, "Reintentar" muestra los indicadores recalculados.
 - **Web en un navegador real:** sigue sin verificar por Claude. Queda para el candidato.
+- **Web en un navegador real (2026-12-16):** el candidato la probó en el navegador al revisar el PR #12. Claude la verificó después en Safari, en el simulador de iPad, con el build de la imagen `web` de Docker: la pantalla ancha muestra la barra lateral, el panel, la tabla y la gráfica con los valores del caso de referencia.
+
+### Subcasos de D-011, D-014 y D-024 aplicados en Docker (2026-12-16)
+
+Claude los resolvió sin consultar, con las reglas ya decididas y lo que pidió el candidato para `feature/docker-setup`, y los dejó a revisión en su PR.
+
+- **Índices del script de inicio:** solo `newest_first` (`{ createdAt: -1, _id: -1 }`), porque es el orden de `GET /projects` y es la única consulta que no va por `_id`. Las demás consultas, incluidas las de actividades (`{ _id, 'activities._id' }`), ya usan el índice de `_id`.
+- **El caso de referencia usa ids fijos** (el proyecto es `6760f0c2a1b2c3d4e5f60718`, el mismo de los fixtures de la app), para que el README y las pruebas manuales puedan enlazarlo. El script es idempotente: si se ejecuta de nuevo, no duplica nada.
+- **Imágenes base fijadas a una versión exacta,** como `mongo:8.0.40` en D-024: `node:24.22.1-alpine`, la versión de Node del desarrollo, y `nginxinc/nginx-unprivileged:1.30.6-alpine`, de la rama estable de nginx, que corre sin root y escucha en 8080.
+- **`projects-service` espera a que `evm-service` esté sano solo para arrancar.** Si `evm-service` se detiene después, `projects-service` sigue funcionando y responde 503 en los indicadores (D-001).
+- **El healthcheck de mongo usa el nombre del contenedor y no `localhost`**, para que los servicios no arranquen mientras corre el script de inicio, cuando mongod solo escucha en `localhost`.
+- **Dos dependencias que faltaban, encontradas al construir las imágenes, que solo instalan lo de cada workspace:**
+  - los servicios importan `@evm-dashboard/contracts` en ejecución, pero no lo declaraban;
+  - gifted-charts 1.4.83 importa `tslib` sin declararlo.
+
+  En local funcionaban de casualidad, porque npm sube todo a la raíz de `node_modules`.
