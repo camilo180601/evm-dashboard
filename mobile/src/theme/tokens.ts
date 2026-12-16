@@ -15,7 +15,7 @@ export const colors = {
   errorText: '#991b1b',
 } as const;
 
-export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
+export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
 
 export const radius = { sm: 6, md: 10 } as const;
 

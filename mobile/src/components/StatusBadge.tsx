@@ -1,6 +1,7 @@
 import type { PerformanceIndex } from '@evm-dashboard/contracts';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatIndex } from '../theme/formatters';
+import { fontSize, radius, spacing } from '../theme/tokens';
 import { appearanceOf, describeReason, type PerformanceStatus } from '../theme/status-appearance';
 
 interface StatusBadgeProps {
@@ -46,11 +47,11 @@ export function StatusBadge({ index, testID }: Readonly<StatusBadgeProps>) {
 const styles = StyleSheet.create({
   badge: {
     alignSelf: 'flex-start',
-    borderRadius: 6,
+    borderRadius: radius.sm,
     borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
   },
-  main: { fontSize: 14, fontWeight: '600' },
-  reason: { fontSize: 12, marginTop: 2 },
+  main: { fontSize: fontSize.md, fontWeight: '600' },
+  reason: { fontSize: fontSize.sm, marginTop: spacing.xxs },
 });
