@@ -1,0 +1,36 @@
+import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+
+export const OPENAPI_PATH = 'api-docs';
+
+const OPENAPI_TITLE = 'projects-service';
+const OPENAPI_DESCRIPTION =
+  'Public REST API of the EVM dashboard. Owns projects and their activities and composes the ' +
+  'EVM indicators calculated by evm-service.';
+const OPENAPI_VERSION = '0.1.0';
+/** Expo web dev server; override with a comma-separated CORS_ORIGINS. */
+const DEFAULT_CORS_ORIGINS = 'http://localhost:8081';
+const CORS_ORIGINS_SEPARATOR = ',';
+
+function corsOrigins(): string[] {
+  return (process.env.CORS_ORIGINS ?? DEFAULT_CORS_ORIGINS)
+    .split(CORS_ORIGINS_SEPARATOR)
+    .map((origin) => origin.trim());
+}
+
+/** Global configuration shared by main.ts and the integration tests. */
+export function configureApp(app: INestApplication): void {
+  app.enableCors({ origin: corsOrigins() });
+  app.useGlobalPipes(
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+  );
+}
+
+export function setupOpenApi(app: INestApplication): void {
+  const config = new DocumentBuilder()
+    .setTitle(OPENAPI_TITLE)
+    .setDescription(OPENAPI_DESCRIPTION)
+    .setVersion(OPENAPI_VERSION)
+    .build();
+  SwaggerModule.setup(OPENAPI_PATH, app, () => SwaggerModule.createDocument(app, config));
+}
