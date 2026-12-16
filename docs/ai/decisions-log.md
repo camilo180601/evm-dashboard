@@ -286,3 +286,27 @@ Cada entrada tiene el mismo formato: contexto, opciones con sus trade-offs, la r
 - **Recomendación de Claude:** A, porque es la opción que no agrega herramientas y la más fácil de explicar.
 - **Pregunta abierta:** si la app Expo también debe consumir tipos compartidos para la API pública. Es una decisión distinta, porque la de D-001 se refiere al contrato entre servicios.
 - **Decisión del candidato (2026-12-15):** «D-015: acepto npm workspaces. Es suficiente para un monorepo de este tamaño y no agrega herramientas.»
+
+## D-016 — Versión de NestJS frente a Jest: NestJS 12 es solo ESM (2026-12-16)
+
+- **Contexto:** al armar el esqueleto de `evm-service`, `npm install` instaló NestJS 12.7, que se publica solo como ESM (`"type": "module"`).
+  - `nest build` compila sin problemas: Node 24 puede hacer `require()` de ESM.
+  - Jest 30 con ts-jest falla con "Must use import to load ES Module". Jest solo carga ESM desde CommonJS si Node se ejecuta con `--experimental-vm-modules`.
+  - Comprobado: con ese flag, el test de integración de `/health` pasa, aunque Node imprime un `ExperimentalWarning`.
+  - Restricción ya resuelta: TypeScript queda fijado en `~6.0.3`, porque TypeScript 7 (la última versión) no es compatible ni con ts-jest (`<7`) ni con typescript-eslint (`<6.1`).
+- **Opciones:**
+  - **A) NestJS 12, con `NODE_OPTIONS=--experimental-vm-modules` en los scripts de test.**
+    - Usa la versión actual y ya funciona.
+    - Depende de una característica experimental de Node, y el warning aparece en cada ejecución de los tests.
+    - Mockear módulos ESM de terceros exige `jest.unstable_mockModule`. Mockear el código propio, que ts-jest compila a CommonJS, no cambia.
+    - El riesgo aparece con dependencias que todavía no se han probado así: `@nestjs/mongoose` 12 y mongodb-memory-server.
+  - **B) Fijar NestJS 11 (CommonJS).**
+    - Jest y ts-jest funcionan sin flags.
+    - Es la versión que usa casi toda la documentación y los ejemplos disponibles.
+    - Va una versión mayor por detrás de la actual. Habría que fijar también `@nestjs/mongoose` y `@nestjs/swagger` en sus versiones compatibles con Nest 11.
+  - **C) NestJS 12 con el proyecto completo en ESM** (`"type": "module"`, `module: nodenext` y ts-jest en modo ESM).
+    - Es lo más coherente con NestJS 12.
+    - Jest en modo ESM requiere el mismo flag experimental, y además más configuración: extensiones `.js` en los imports y el preset ESM de ts-jest.
+    - Es la opción con más riesgo de perder tiempo en configuración.
+- **Recomendación de Claude:** B, porque en un día de trabajo lo que más importa es que la configuración de pruebas no dependa de una característica experimental, y NestJS 11 no le quita nada a lo que pide el enunciado.
+- **Decisión del candidato (2026-12-16):** «D-016: opción B, fijar NestJS 11. Prefiero que las pruebas no dependan de una función experimental de Node y mantener un solo runner, Jest, en backend y frontend. Estar una versión mayor por detrás es un costo aceptable para una prueba de un día.»
