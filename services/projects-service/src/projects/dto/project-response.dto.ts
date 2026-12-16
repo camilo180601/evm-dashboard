@@ -1,4 +1,4 @@
-import type { ActivityInput } from '@evm-dashboard/contracts';
+import type { ActivityInput, ProjectResponse, ProjectSummary } from '@evm-dashboard/contracts';
 import { ApiProperty, OmitType } from '@nestjs/swagger';
 
 export class ActivityResponseDto implements ActivityInput {
@@ -21,7 +21,7 @@ export class ActivityResponseDto implements ActivityInput {
   actualCost!: number;
 }
 
-export class ProjectResponseDto {
+export class ProjectResponseDto implements ProjectResponse {
   @ApiProperty({ description: 'Project id', example: '6760f0c2a1b2c3d4e5f60718' })
   id!: string;
 
@@ -48,7 +48,10 @@ export class ProjectResponseDto {
   updatedAt!: string;
 }
 
-export class ProjectSummaryDto extends OmitType(ProjectResponseDto, ['activities'] as const) {
+export class ProjectSummaryDto
+  extends OmitType(ProjectResponseDto, ['activities'] as const)
+  implements ProjectSummary
+{
   @ApiProperty({ description: 'Number of activities in the project', example: 3 })
   activityCount!: number;
 }

@@ -1,3 +1,4 @@
+import type { CreateProjectRequest } from '@evm-dashboard/contracts';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional } from 'class-validator';
 import {
@@ -9,7 +10,7 @@ import {
   STATUS_DATE_PROPERTY,
 } from './project-fields';
 
-export class CreateProjectDto {
+export class CreateProjectDto implements CreateProjectRequest {
   @ApiProperty(NAME_PROPERTY)
   @IsProjectName()
   name!: string;

@@ -1,9 +1,11 @@
 import {
+  type ActivityWithIndicators,
   CostPerformanceStatus,
   type EvmIndicators,
   type Forecast,
   type PerformanceIndex,
   type ProjectIndicators,
+  type ProjectIndicatorsResponse,
   SchedulePerformanceStatus,
   UndefinedIndicatorReason,
 } from '@evm-dashboard/contracts';
@@ -120,12 +122,15 @@ export class ProjectIndicatorsDto extends EvmIndicatorsDto implements ProjectInd
   actualCost!: number;
 }
 
-export class ActivityWithIndicatorsDto extends ActivityResponseDto {
+export class ActivityWithIndicatorsDto
+  extends ActivityResponseDto
+  implements ActivityWithIndicators
+{
   @ApiProperty({ type: EvmIndicatorsDto, description: 'Indicators calculated by evm-service' })
   indicators!: EvmIndicatorsDto;
 }
 
-export class ProjectIndicatorsResponseDto {
+export class ProjectIndicatorsResponseDto implements ProjectIndicatorsResponse {
   @ApiProperty({ description: 'Project id', example: '6760f0c2a1b2c3d4e5f60718' })
   projectId!: string;
 

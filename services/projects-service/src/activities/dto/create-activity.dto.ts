@@ -1,4 +1,4 @@
-import type { ActivityInput } from '@evm-dashboard/contracts';
+import type { CreateActivityRequest } from '@evm-dashboard/contracts';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   ACTUAL_COST_PROPERTY,
@@ -13,7 +13,7 @@ import {
 } from './activity-fields';
 
 /** The activity inputs of the contract; the id is assigned by the database. */
-export class CreateActivityDto implements Omit<ActivityInput, 'id'> {
+export class CreateActivityDto implements CreateActivityRequest {
   @ApiProperty(NAME_PROPERTY)
   @IsActivityName()
   name!: string;
