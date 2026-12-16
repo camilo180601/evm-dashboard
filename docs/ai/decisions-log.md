@@ -486,6 +486,7 @@ Se resuelven con reglas ya decididas, así que Claude los aplicó sin preguntar 
   - El signo negativo es el que produce `Intl` para es-CO (`-7.862,07`).
 - **Aceptación de las convenciones (2026-12-16):** «Acepto tus convenciones de D-030: índices con dos decimales fijos y porcentajes con %.»
 - **Pendiente de verificar:** las pruebas corren en Node (ICU 78), que agrupa los miles desde 4 cifras (`4.800`). El motor de JavaScript de la app (Hermes) usa el ICU del sistema operativo. Se revisará en el simulador que muestra lo mismo.
+- **Verificado (2026-12-16):** en el simulador de iOS y en el emulador de Android, con Expo Go y el backend real, Hermes muestra lo mismo que Node: `60.000`, `4.800`, `-3.800`, `0,88`, `67.862,07` y `50 %`.
 
 ## D-031 — Mensajes de validación en español sin duplicar reglas en la app (2026-12-16)
 
@@ -506,3 +507,18 @@ Claude los resolvió con las reglas ya decididas, sin consultar, y los dejó a r
 - **Los números se escriben en es-CO, como se muestran (D-030).** El punto separa miles y la coma separa decimales. `10.000`, `10000` y `4.800,5` son válidos. `10.5` no se lee como 10,5 ni como 105: un punto que no agrupa de a tres cifras deja el valor sin leer. Así un punto nunca cambia una cifra sin que el usuario se entere.
 - **Lo que no es un número lo rechaza el API, no la app (D-031).** Un campo vacío o mal escrito se envía como `null`, y el API responde con su propio mensaje: «El costo real (AC) debe ser un número». La app no conoce ninguna regla de BAC, porcentajes ni AC.
 - **Al editar, los valores se muestran sin agrupar y sin redondear** (`33,333`, no `33,33`). Si el formulario redondeara, guardarlo sin tocar nada cambiaría el dato.
+
+### Subcasos de D-006 en el panel consolidado (2026-12-16)
+
+Claude los resolvió con la regla ya decidida, sin consultar, y los dejó a revisión en el PR de `feature/mobile-indicators-panel`.
+
+- **CV, SV, EAC y VAC no llevan color.** El API solo da `status` a CPI y SPI. Pintar una variación de rojo o verde según su signo sería deducir el estado de `value`, que D-006 prohíbe y que además reimplementaría lógica EVM en la app. Se muestran el valor con su signo y la fórmula (`EV − AC`). Solo las dos tarjetas de Costo y Cronograma tienen color, y lo toman del `status`.
+- **EAC o VAC sin valor** se muestran como "No aplica", con la causa que devolvió el API (`Sin costo real (AC = 0)`).
+- **Las barras de la gráfica usan colores neutros** (gris, índigo y ámbar), distintos del verde y el rojo de los estados, para que ninguna barra se lea como buena o mala.
+- **El eje vertical de la gráfica se redondea** a cuatro pasos de 1, 2, 3… veces una potencia de diez (con un máximo de 6.000, el eje va de 2.000 en 2.000 hasta 8.000). Sin esto, gifted-charts elegía pasos como 1.502 y 3.005. Es presentación, no cálculo EVM.
+
+### Resultado de la verificación de D-012 con la app real (2026-12-16)
+
+- **iOS (simulador) y Android (emulador), con Expo Go y el backend real:** el panel, las tarjetas, la tabla y la gráfica muestran el caso de referencia exacto. La gráfica de gifted-charts se ve correcta, con el eje en es-CO.
+- **Con evm-service detenido**, la app muestra "Indicadores no disponibles". Una actividad se editó y se guardó, y la tabla se actualizó. Al volver el servicio, "Reintentar" muestra los indicadores recalculados.
+- **Web en un navegador real:** sigue sin verificar por Claude. Queda para el candidato.

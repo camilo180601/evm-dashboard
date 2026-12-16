@@ -29,7 +29,12 @@ export function FormModal({
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.overlay}>
-        <ScrollView style={styles.dialog} contentContainerStyle={styles.content}>
+        {/* "handled": the first tap on a button saves instead of only closing the keyboard. */}
+        <ScrollView
+          style={styles.dialog}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
           <Text style={styles.title} accessibilityRole="header">
             {title}
           </Text>

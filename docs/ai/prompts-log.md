@@ -479,3 +479,33 @@ Revisé el PR #10. Merge.
 ~~~~text
 Revisé el PR #11. Merge.
 ~~~~
+
+---
+
+**16/12/2026, 1:57:41 p. m.**
+
+~~~~text
+continua
+~~~~
+
+---
+
+**16/12/2026, 2:24:09 p. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/mobile/App.tsx in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+
+<pasted_content id="8457">
+Revisé el PR #12 y lo probé en el navegador [y en el teléfono]. Merge.
+
+Después del merge, crea feature/docker-setup desde develop:
+- Un Dockerfile multi-stage para cada servicio (evm-service y projects-service), que corra con un usuario sin privilegios de root.
+- docker/mongo/Dockerfile desde mongo:8.0.40, que copie scripts/mongo-init.js a docker-entrypoint-initdb.d (D-014). El script crea la colección y sus índices y carga el caso de referencia (1 proyecto con sus 3 actividades), con documentos que respeten el esquema de Mongoose.
+- Un servicio para la app web: el build estático de Expo servido con nginx, para que con un solo comando se vea el dashboard completo.
+- docker-compose.yml con los cuatro servicios, healthchecks, depends_on según el estado de salud y variables por .env (con .env.example actualizado). Debe funcionar igual con docker compose y con podman compose.
+- Verifica de punta a punta: docker compose up --build levanta todo; /api-docs responde en los dos servicios; GET /projects/:id/indicators del proyecto sembrado devuelve los valores de docs/evm/reference-case.md; la app web carga ese proyecto; y al detener solo evm-service aparece el 503.
+- Actualiza docs/architecture.md y deja en el README una sección provisional sobre cómo levantar el proyecto con Docker.
+- Haz commits atómicos, incluido el de prompts-log, abre el PR a develop y detente para mi revisión.
+</pasted_content id="8457">
+~~~~
