@@ -150,3 +150,44 @@ Configura el repositorio según docs/architecture.md y las decisiones de docs/ai
 5. Haz commits atómicos según CLAUDE.md. Abre el PR a develop con gh, con una descripción de qué incluye y por qué. No hagas merge: espera mi revisión.
 </pasted_content id="8457">
 ~~~~
+
+---
+
+**16/12/2026, 12:04:38 a. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/.gitignore in the IDE. This may or may not be related to the current task.</ide_opened_file>
+Sí, crea el repositorio público camilo180601/evm-dashboard, publica main y develop, y sigue con los pasos 3 a 5.
+~~~~
+
+---
+
+**16/12/2026, 12:14:40 a. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/.gitignore in the IDE. This may or may not be related to the current task.</ide_opened_file>
+D-016: opción B, fijar NestJS 11. Prefiero que las pruebas no dependan de una función experimental de Node y mantener un solo runner, Jest, en backend y frontend. Estar una versión mayor por detrás es un costo aceptable para una prueba de un día. Registra mi decisión y mi razón textuales y continúa con el resto del paso 3 y con los pasos 4 y 5.
+~~~~
+
+---
+
+**16/12/2026, 12:27:17 a. m.**
+
+~~~~text
+Primera parte, cerrar el PR #1:
+
+Revisé el PR #1 y acepto las decisiones que tomaste por tu cuenta: la capa de negocio para la cobertura, /health, la regla de números mágicos desactivada en los tests, los puertos por servicio, las exclusiones de Prettier, lo que quitaste de la plantilla de Expo y dejar jest-expo para la Fase 5. Regístralas en docs/ai/decisions-log.md como una entrada marcada "decidida por Claude, aceptada por el candidato".
+
+Sobre docs/ai/prompts-log.md: de aquí en adelante commitéalo en cada feature como un commit aparte ("Update AI prompts log"), para que cada PR lleve los prompts que lo produjeron. Empieza ahora: agrégalo a este PR junto con los cambios pendientes de decisions-log.md.
+
+Después verifica lint y tests, haz merge del PR #1 a develop con merge commit, borra la rama remota y actualiza develop en local.
+
+Segunda parte, cálculo EVM con TDD:
+
+Desde develop actualizado crea feature/evm-calculation. Implementa el cálculo EVM como dominio puro dentro de evm-service (sin dependencias de NestJS ni de MongoDB), siguiendo TDD:
+
+1. Escribe primero solo los tests y muéstramelos antes de implementar. Deben cubrir: cada indicador por actividad y los consolidados del proyecto con los valores de docs/evm/reference-case.md; el redondeo y los tres estados según D-007 y D-008; y cada fila de la tabla de casos indefinidos de docs/architecture.md (D-006), verificando valor, estado y causa por separado. Cada test verifica un valor concreto o un estado explícito, nunca solo que la función "retorne algo". Los nombres de los tests deben leerse como una especificación.
+2. Detente ahí y espera mi aprobación. Cuando apruebe los tests, implementa lo mínimo para que pasen. Umbrales, estados y causas como constantes o enums con nombre, y los tipos compartidos en packages/contracts. Funciones pequeñas con una sola responsabilidad.
+3. Ejecuta la cobertura y muéstrame el reporte de la capa de negocio.
+4. Haz commits atómicos (tests y código pueden ir por separado), incluido el de prompts-log.md, abre el PR a develop y espera mi revisión.
+~~~~
