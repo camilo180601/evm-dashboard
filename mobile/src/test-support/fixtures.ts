@@ -37,6 +37,25 @@ export const PROJECT_SUMMARY: ProjectSummary = {
   updatedAt: PROJECT.updatedAt,
 };
 
+/** A second project, to check selection and deletion. */
+export const SECOND_PROJECT: ProjectResponse = {
+  ...PROJECT,
+  id: '6760f0c2a1b2c3d4e5f6071a',
+  name: 'App de inventario',
+  description: 'Control de bodegas',
+  statusDate: '2026-11-30',
+  activities: [],
+};
+
+export const SECOND_PROJECT_SUMMARY: ProjectSummary = {
+  ...PROJECT_SUMMARY,
+  id: SECOND_PROJECT.id,
+  name: SECOND_PROJECT.name,
+  description: SECOND_PROJECT.description,
+  statusDate: SECOND_PROJECT.statusDate,
+  activityCount: 0,
+};
+
 export const UNDER_BUDGET_CPI = {
   value: 1.25,
   status: CostPerformanceStatus.UNDER_BUDGET,

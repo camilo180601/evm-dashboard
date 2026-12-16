@@ -1,32 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import type { ReactNode } from 'react';
-import type { ApiClient } from '../api/api-client';
-import { ApiClientProvider } from '../api/api-client-context';
 import { ApiError } from '../api/api-error';
+import { fakeClient, withClient } from '../test-support/fake-client';
 import { INDICATORS, PROJECT, PROJECT_SUMMARY } from '../test-support/fixtures';
 import { useIndicators, useProject, useProjects } from './use-projects';
-
-function fakeClient(overrides: Partial<ApiClient>): ApiClient {
-  const notUsed = () => Promise.reject(new Error('Not used in this test'));
-  return {
-    listProjects: notUsed,
-    getProject: notUsed,
-    createProject: notUsed,
-    updateProject: notUsed,
-    deleteProject: notUsed,
-    createActivity: notUsed,
-    updateActivity: notUsed,
-    deleteActivity: notUsed,
-    getIndicators: notUsed,
-    ...overrides,
-  };
-}
-
-function withClient(client: ApiClient) {
-  return ({ children }: Readonly<{ children: ReactNode }>) => (
-    <ApiClientProvider client={client}>{children}</ApiClientProvider>
-  );
-}
 
 describe('useProjects', () => {
   it('lists the projects through the client of the context', async () => {

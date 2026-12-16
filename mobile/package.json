@@ -20,6 +20,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
@@ -34,10 +35,12 @@
       "<rootDir>/src"
     ],
     "testRegex": ".*\\.spec\\.tsx?$",
+    "setupFiles": [
+      "<rootDir>/src/test-support/jest-setup.ts"
+    ],
     "collectCoverageFrom": [
-      "src/api/**/*.{ts,tsx}",
-      "src/hooks/**/*.ts",
-      "src/theme/**/*.ts"
+      "src/**/*.{ts,tsx}",
+      "!src/test-support/**"
     ],
     "coverageDirectory": "coverage",
     "coverageThreshold": {

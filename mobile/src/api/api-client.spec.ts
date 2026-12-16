@@ -145,6 +145,44 @@ describe('createApiClient', () => {
       expect(error.isServiceUnavailable).toBe(false);
     });
 
+    it('keeps the messages of each field of a 400 (D-031)', async () => {
+      fetchFn.mockResolvedValue(
+        jsonResponse(400, {
+          statusCode: 400,
+          message: [
+            'El nombre no puede estar vacío',
+            'El costo real (AC) no puede ser menor que 0',
+          ],
+          error: 'Bad Request',
+          errors: {
+            name: ['El nombre no puede estar vacío'],
+            actualCost: ['El costo real (AC) no puede ser menor que 0'],
+          },
+        }),
+      );
+
+      const error = await errorOf(client.createActivity(PROJECT.id, DESIGN));
+
+      expect(error.fieldErrors).toEqual({
+        name: ['El nombre no puede estar vacío'],
+        actualCost: ['El costo real (AC) no puede ser menor que 0'],
+      });
+    });
+
+    it('has no field errors when the 400 is not about the body', async () => {
+      fetchFn.mockResolvedValue(
+        jsonResponse(400, {
+          statusCode: 400,
+          message: 'El parámetro projectId debe ser un id hexadecimal de 24 caracteres',
+          error: 'Bad Request',
+        }),
+      );
+
+      const error = await errorOf(client.getProject('mal'));
+
+      expect(error.fieldErrors).toEqual({});
+    });
+
     it('turns a 404 into a not-found error with its single message', async () => {
       fetchFn.mockResolvedValue(
         jsonResponse(404, {

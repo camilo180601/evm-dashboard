@@ -1,20 +1,12 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DashboardScreen } from './src/screens/DashboardScreen';
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>EVM Dashboard</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaProvider>
+      <DashboardScreen />
+      <StatusBar style="dark" />
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
