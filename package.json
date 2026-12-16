@@ -1,0 +1,20 @@
+{
+  "name": "evm-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Earned Value Management (EVM) dashboard: NestJS microservices, MongoDB and React Native (Expo)",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "mobile"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:cov": "npm run test:cov --workspaces --if-present"
+  }
+}
