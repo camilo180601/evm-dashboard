@@ -416,3 +416,12 @@ Se resuelven con reglas ya decididas, así que Claude los aplicó sin preguntar 
 - **Mismas reglas de validación en los dos servicios.** `projects-service` valida las entradas de la actividad con las mismas reglas que `evm-service` (BAC > 0, porcentajes de 0 a 100, AC ≥ 0, números finitos). Los DTOs implementan `ActivityInput` de `packages/contracts` sin el `id`, que asigna la base de datos, como pide la condición de D-023.
 - **Longitud máxima del nombre de la actividad: 120 caracteres**, la misma que el nombre del proyecto. Es una convención de Claude, no una regla de PMI ni del enunciado; `evm-service` no limita la longitud porque solo recibe lo que `projects-service` ya validó.
 - **Un campo `id` en el cuerpo responde 400.** El id lo asigna la base de datos y no se puede cambiar; es la consecuencia de `forbidNonWhitelisted` (D-005).
+
+### Subcasos de D-021 y D-022 en el endpoint de indicadores (2026-12-16)
+
+Se resuelven con reglas ya decididas, así que Claude los aplicó sin preguntar y los registra aquí.
+
+- **Otros códigos de `evm-service` que no son 200 ni 5xx (por ejemplo 404 o un 2xx distinto de 200) → 500 y log.** Es la misma razón de D-021: `projects-service` valida todas las entradas antes de llamar, así que cualquier respuesta fuera del contrato es un error entre los dos servicios, no algo que el usuario pueda corregir.
+- **Un resultado al que le falta una actividad → 500 y log.** `evm-service` debe devolver los indicadores de cada actividad que recibió. Si falta alguna, es un incumplimiento del contrato (D-021) y no se devuelve una respuesta incompleta. Esta comprobación es alcanzable y tiene prueba: un `evm-service` simulado que omite una actividad.
+- **El timeout cubre también la lectura del cuerpo.** Si `evm-service` empieza a responder y se detiene a mitad del cuerpo, la respuesta es 503, igual que si no hubiera respondido (D-022).
+- **Cierre de la conexión sin respuesta → 503**, igual que un servicio caído (D-001).
