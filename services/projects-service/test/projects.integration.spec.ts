@@ -1,3 +1,4 @@
+import type { ValidationErrorResponse } from '@evm-dashboard/contracts';
 import { HttpStatus } from '@nestjs/common';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import request from 'supertest';
@@ -7,11 +8,7 @@ import type {
 } from '../src/projects/dto/project-response.dto';
 import { createTestApp, type TestApp } from './support/create-test-app';
 
-interface ErrorBody {
-  statusCode: number;
-  message: string | string[];
-  error: string;
-}
+type ErrorBody = ValidationErrorResponse;
 
 const NEW_PROJECT = {
   name: 'Portal de clientes',
@@ -72,37 +69,64 @@ describe('Projects API', () => {
     });
 
     it.each([
-      [{ statusDate: '2026-12-15' }, 'name should not be empty'],
-      [{ ...NEW_PROJECT, name: '' }, 'name should not be empty'],
+      [{ statusDate: '2026-12-15' }, 'name', 'El nombre no puede estar vacío'],
+      [{ ...NEW_PROJECT, name: '' }, 'name', 'El nombre no puede estar vacío'],
       [
         { ...NEW_PROJECT, name: 'x'.repeat(121) },
-        'name must be shorter than or equal to 120 characters',
+        'name',
+        'El nombre no puede tener más de 120 caracteres',
       ],
       [
         { ...NEW_PROJECT, description: 'x'.repeat(501) },
-        'description must be shorter than or equal to 500 characters',
+        'description',
+        'La descripción no puede tener más de 500 caracteres',
       ],
-      [{ name: 'Sin fecha' }, 'statusDate must be a date in YYYY-MM-DD format'],
+      [{ name: 'Sin fecha' }, 'statusDate', 'La fecha de corte debe tener el formato AAAA-MM-DD'],
       [
         { ...NEW_PROJECT, statusDate: '15/12/2026' },
-        'statusDate must be a date in YYYY-MM-DD format',
+        'statusDate',
+        'La fecha de corte debe tener el formato AAAA-MM-DD',
       ],
       [
         { ...NEW_PROJECT, statusDate: '2026-12-15T10:00:00Z' },
-        'statusDate must be a date in YYYY-MM-DD format',
+        'statusDate',
+        'La fecha de corte debe tener el formato AAAA-MM-DD',
       ],
       [
         { ...NEW_PROJECT, statusDate: '2026-02-30' },
-        'statusDate must be an existing calendar date',
+        'statusDate',
+        'La fecha de corte debe ser una fecha que exista en el calendario',
       ],
-      [{ ...NEW_PROJECT, activities: [] }, 'property activities should not exist'],
-    ])('responds 400 for %j', async (body, expectedMessage) => {
-      const response = await api().post('/projects').send(body);
-      const error = response.body as ErrorBody;
+      [{ ...NEW_PROJECT, activities: [] }, 'activities', 'El campo activities no está permitido'],
+    ])(
+      'responds 400 for %j with the Spanish message of %s',
+      async (body, field, expectedMessage) => {
+        const response = await api().post('/projects').send(body);
+        const error = response.body as ErrorBody;
+
+        expect(response.status).toBe(HttpStatus.BAD_REQUEST);
+        expect(error.error).toBe('Bad Request');
+        expect(error.errors?.[field]).toContain(expectedMessage);
+        expect(error.message).toContain(expectedMessage);
+      },
+    );
+
+    it('responds 400 with every message in message and each one under its field in errors', async () => {
+      const response = await api().post('/projects').send({ name: '', statusDate: '2026-02-30' });
 
       expect(response.status).toBe(HttpStatus.BAD_REQUEST);
-      expect(error.error).toBe('Bad Request');
-      expect(error.message).toContain(expectedMessage);
+      expect(response.body).toEqual({
+        statusCode: HttpStatus.BAD_REQUEST,
+        message: [
+          'El nombre no puede estar vacío',
+          'La fecha de corte debe ser una fecha que exista en el calendario',
+        ],
+        error: 'Bad Request',
+        errors: {
+          name: ['El nombre no puede estar vacío'],
+          statusDate: ['La fecha de corte debe ser una fecha que exista en el calendario'],
+        },
+      });
     });
   });
 
@@ -204,18 +228,32 @@ describe('Projects API', () => {
     });
 
     it.each([
-      [{ name: null }, 'name should not be empty'],
-      [{ statusDate: null }, 'statusDate must be a date in YYYY-MM-DD format'],
-      [{ name: '' }, 'name should not be empty'],
-      [{ statusDate: '2026-13-01' }, 'statusDate must be an existing calendar date'],
-      [{ activities: [] }, 'property activities should not exist'],
-    ])('responds 400 for %j', async (body, expectedMessage) => {
-      const created = await createProject();
+      [{ name: null }, 'name', 'El nombre no puede estar vacío'],
+      [{ statusDate: null }, 'statusDate', 'La fecha de corte debe tener el formato AAAA-MM-DD'],
+      [{ name: '' }, 'name', 'El nombre no puede estar vacío'],
+      [
+        { statusDate: '2026-13-01' },
+        'statusDate',
+        'La fecha de corte debe ser una fecha que exista en el calendario',
+      ],
+      [{ activities: [] }, 'activities', 'El campo activities no está permitido'],
+    ])(
+      'responds 400 for %j with the Spanish message of %s',
+      async (body, field, expectedMessage) => {
+        const created = await createProject();
 
-      const response = await api().patch(`/projects/${created.id}`).send(body);
+        const response = await api().patch(`/projects/${created.id}`).send(body);
+
+        expect(response.status).toBe(HttpStatus.BAD_REQUEST);
+        expect((response.body as ErrorBody).errors?.[field]).toContain(expectedMessage);
+      },
+    );
+
+    it('responds 400 without errors when only the path parameter is wrong', async () => {
+      const response = await api().patch(`/projects/${MALFORMED_PROJECT_ID}`).send({ name: 'x' });
 
       expect(response.status).toBe(HttpStatus.BAD_REQUEST);
-      expect((response.body as ErrorBody).message).toContain(expectedMessage);
+      expect((response.body as ErrorBody).errors).toBeUndefined();
     });
 
     it('responds 404 when the project does not exist', async () => {
@@ -267,6 +305,26 @@ describe('Projects API', () => {
   });
 
   describe('GET /api-docs-json', () => {
+    it('documents the 400 body with the errors map of each field (D-031)', async () => {
+      const response = await api().get('/api-docs-json');
+      const { paths, components } = response.body as OpenAPIObject;
+      expect(paths['/projects']?.post?.responses['400']).toMatchObject({
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/ValidationErrorResponseDto' },
+          },
+        },
+      });
+      expect(components?.schemas?.ValidationErrorResponseDto).toMatchObject({
+        properties: {
+          errors: {
+            type: 'object',
+            additionalProperties: { type: 'array', items: { type: 'string' } },
+          },
+        },
+      });
+    });
+
     it('documents every project endpoint with its success and error responses', async () => {
       const response = await api().get('/api-docs-json');
       const { paths } = response.body as OpenAPIObject;

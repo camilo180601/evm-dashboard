@@ -1,3 +1,4 @@
+import type { ValidationErrorResponse } from '@evm-dashboard/contracts';
 import { HttpStatus } from '@nestjs/common';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import request from 'supertest';
@@ -8,11 +9,7 @@ import type {
 } from '../src/projects/dto/project-response.dto';
 import { createTestApp, type TestApp } from './support/create-test-app';
 
-interface ErrorBody {
-  statusCode: number;
-  message: string | string[];
-  error: string;
-}
+type ErrorBody = ValidationErrorResponse;
 
 /** Inputs of the "Diseño" activity of the reference case (docs/evm/reference-case.md). */
 const DESIGN = {
@@ -113,32 +110,58 @@ describe('Activities API', () => {
     });
 
     it.each([
-      [{ ...DESIGN, name: '' }, 'name should not be empty'],
+      [{ ...DESIGN, name: '' }, 'name', 'El nombre no puede estar vacío'],
       [
         { ...DESIGN, name: 'x'.repeat(121) },
-        'name must be shorter than or equal to 120 characters',
+        'name',
+        'El nombre no puede tener más de 120 caracteres',
       ],
-      [{ ...DESIGN, budgetAtCompletion: 0 }, 'budgetAtCompletion must be a positive number'],
-      [{ ...DESIGN, budgetAtCompletion: -1 }, 'budgetAtCompletion must be a positive number'],
+      [
+        { ...DESIGN, budgetAtCompletion: 0 },
+        'budgetAtCompletion',
+        'El presupuesto (BAC) debe ser mayor que 0',
+      ],
+      [
+        { ...DESIGN, budgetAtCompletion: -1 },
+        'budgetAtCompletion',
+        'El presupuesto (BAC) debe ser mayor que 0',
+      ],
       [
         { ...DESIGN, budgetAtCompletion: '10000' },
-        'budgetAtCompletion must be a number conforming to the specified constraints',
+        'budgetAtCompletion',
+        'El presupuesto (BAC) debe ser un número',
       ],
-      [{ ...DESIGN, plannedPercent: -1 }, 'plannedPercent must not be less than 0'],
-      [{ ...DESIGN, plannedPercent: 100.01 }, 'plannedPercent must not be greater than 100'],
-      [{ ...DESIGN, actualPercent: 101 }, 'actualPercent must not be greater than 100'],
-      [{ ...DESIGN, actualCost: -0.01 }, 'actualCost must not be less than 0'],
-      [{ ...DESIGN, actualCost: null }, 'actualCost must not be less than 0'],
-      [{ ...DESIGN, id: 'design' }, 'property id should not exist'],
-    ])('responds 400 for %j', async (body, expectedMessage) => {
-      const response = await api().post(activitiesPath()).send(body);
-      const error = response.body as ErrorBody;
+      [
+        { ...DESIGN, plannedPercent: -1 },
+        'plannedPercent',
+        'El % planificado no puede ser menor que 0',
+      ],
+      [
+        { ...DESIGN, plannedPercent: 100.01 },
+        'plannedPercent',
+        'El % planificado no puede ser mayor que 100',
+      ],
+      [{ ...DESIGN, actualPercent: 101 }, 'actualPercent', 'El % real no puede ser mayor que 100'],
+      [
+        { ...DESIGN, actualCost: -0.01 },
+        'actualCost',
+        'El costo real (AC) no puede ser menor que 0',
+      ],
+      [{ ...DESIGN, actualCost: null }, 'actualCost', 'El costo real (AC) debe ser un número'],
+      [{ ...DESIGN, id: 'design' }, 'id', 'El campo id no está permitido'],
+    ])(
+      'responds 400 for %j with the Spanish message of %s',
+      async (body, field, expectedMessage) => {
+        const response = await api().post(activitiesPath()).send(body);
+        const error = response.body as ErrorBody;
 
-      expect(response.status).toBe(HttpStatus.BAD_REQUEST);
-      expect(error.error).toBe('Bad Request');
-      expect(error.message).toContain(expectedMessage);
-      expect((await storedProject()).activities).toEqual([]);
-    });
+        expect(response.status).toBe(HttpStatus.BAD_REQUEST);
+        expect(error.error).toBe('Bad Request');
+        expect(error.errors?.[field]).toContain(expectedMessage);
+        expect(error.message).toContain(expectedMessage);
+        expect((await storedProject()).activities).toEqual([]);
+      },
+    );
 
     it('responds 400 listing every missing field', async () => {
       const response = await api().post(activitiesPath()).send({});
@@ -147,13 +170,20 @@ describe('Activities API', () => {
       expect(response.status).toBe(HttpStatus.BAD_REQUEST);
       expect(error.message).toEqual(
         expect.arrayContaining([
-          'name should not be empty',
-          'budgetAtCompletion must be a positive number',
-          'plannedPercent must not be less than 0',
-          'actualPercent must not be less than 0',
-          'actualCost must not be less than 0',
+          'El nombre no puede estar vacío',
+          'El presupuesto (BAC) debe ser mayor que 0',
+          'El % planificado no puede ser menor que 0',
+          'El % real no puede ser menor que 0',
+          'El costo real (AC) no puede ser menor que 0',
         ]),
       );
+      expect(Object.keys(error.errors ?? {})).toEqual([
+        'name',
+        'budgetAtCompletion',
+        'plannedPercent',
+        'actualPercent',
+        'actualCost',
+      ]);
     });
 
     it('responds 404 when the project does not exist', async () => {
@@ -202,21 +232,28 @@ describe('Activities API', () => {
     });
 
     it.each([
-      [{ name: null }, 'name should not be empty'],
-      [{ budgetAtCompletion: null }, 'budgetAtCompletion must be a positive number'],
-      [{ plannedPercent: null }, 'plannedPercent must not be less than 0'],
-      [{ actualPercent: 150 }, 'actualPercent must not be greater than 100'],
-      [{ actualCost: -5 }, 'actualCost must not be less than 0'],
-      [{ id: UNKNOWN_ID }, 'property id should not exist'],
-    ])('responds 400 for %j without changing the activity', async (body, expectedMessage) => {
-      const design = await addActivity(DESIGN);
+      [{ name: null }, 'name', 'El nombre no puede estar vacío'],
+      [
+        { budgetAtCompletion: null },
+        'budgetAtCompletion',
+        'El presupuesto (BAC) debe ser un número',
+      ],
+      [{ plannedPercent: null }, 'plannedPercent', 'El % planificado debe ser un número'],
+      [{ actualPercent: 150 }, 'actualPercent', 'El % real no puede ser mayor que 100'],
+      [{ actualCost: -5 }, 'actualCost', 'El costo real (AC) no puede ser menor que 0'],
+      [{ id: UNKNOWN_ID }, 'id', 'El campo id no está permitido'],
+    ])(
+      'responds 400 for %j with the Spanish message of %s, without changing the activity',
+      async (body, field, expectedMessage) => {
+        const design = await addActivity(DESIGN);
 
-      const response = await api().patch(`${activitiesPath()}/${design.id}`).send(body);
+        const response = await api().patch(`${activitiesPath()}/${design.id}`).send(body);
 
-      expect(response.status).toBe(HttpStatus.BAD_REQUEST);
-      expect((response.body as ErrorBody).message).toContain(expectedMessage);
-      expect((await storedProject()).activities).toEqual([design]);
-    });
+        expect(response.status).toBe(HttpStatus.BAD_REQUEST);
+        expect((response.body as ErrorBody).errors?.[field]).toContain(expectedMessage);
+        expect((await storedProject()).activities).toEqual([design]);
+      },
+    );
 
     it('responds 404 when the activity does not exist in the project', async () => {
       const response = await api()
