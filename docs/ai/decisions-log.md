@@ -498,3 +498,11 @@ Se resuelven con reglas ya decididas, así que Claude los aplicó sin preguntar 
 - **Decisión del candidato (2026-12-16):** «D-031: opción B. Mensajes en español en los DTOs de projects-service y un mapa errors por campo en el cuerpo del 400, sin cambiar el resto del formato de D-019. Así la app marca el campo que falla sin conocer ninguna regla de validación.» Pidió además hacerlo en su propia rama, `feature/localized-validation-errors`, porque es otra funcionalidad.
 - **Alcance aplicado por Claude:** un campo desconocido en el cuerpo responde `El campo X no está permitido`. `evm-service` se queda en inglés.
 - **Ajuste en la revisión del PR (2026-12-16):** Claude había dejado en inglés el mensaje de id malformado de D-020, porque no viene de un DTO. El candidato lo corrigió: «Acepto dejar evm-service en inglés. Pero traduce también el mensaje de id malformado de D-020: es parte de la API pública de projects-service y no quiero que responda en dos idiomas, aunque la app no lo use.» Ahora responde `El parámetro projectId debe ser un id hexadecimal de 24 caracteres`, sin `errors`, porque no es un campo del cuerpo. Por un error de Claude, el PR #8 se mergeó sin este ajuste: el commit falló en el hook de mensajes y el comando siguiente, el merge, se ejecutó igual. El ajuste llega a `develop` en su propio PR, desde `feature/localized-id-message`.
+
+### Subcasos de D-030 y D-031 aplicados a los formularios de actividad (2026-12-16)
+
+Claude los resolvió con las reglas ya decididas, sin consultar, y los dejó a revisión en el PR de `feature/mobile-activities`.
+
+- **Los números se escriben en es-CO, como se muestran (D-030).** El punto separa miles y la coma separa decimales. `10.000`, `10000` y `4.800,5` son válidos. `10.5` no se lee como 10,5 ni como 105: un punto que no agrupa de a tres cifras deja el valor sin leer. Así un punto nunca cambia una cifra sin que el usuario se entere.
+- **Lo que no es un número lo rechaza el API, no la app (D-031).** Un campo vacío o mal escrito se envía como `null`, y el API responde con su propio mensaje: «El costo real (AC) debe ser un número». La app no conoce ninguna regla de BAC, porcentajes ni AC.
+- **Al editar, los valores se muestran sin agrupar y sin redondear** (`33,333`, no `33,33`). Si el formulario redondeara, guardarlo sin tocar nada cambiaría el dato.
