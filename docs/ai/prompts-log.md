@@ -386,3 +386,30 @@ Respóndeme en español de aquí en adelante.
 ~~~~text
 Revisé el PR #5. Acepto los cuatro subcasos y el límite de 120 caracteres. Un ajuste antes del merge: la guarda de tipo que no se puede alcanzar es código muerto. Si solo existe para que TypeScript estreche el tipo, reestructura el código para que no la necesite. Si de verdad es imprescindible, explícame por qué en la descripción del PR. Después de eso, merge.
 ~~~~
+
+---
+
+**16/12/2026, 1:31:00 a. m.**
+
+~~~~text
+<pasted_content id="8457">
+Revisé el PR #6. Merge.
+
+Después del merge, sigue con el dashboard en React Native. Antes de codificar:
+1. Haz el spike de D-012: comprueba en unos 30 minutos que react-native-gifted-charts funciona en Expo web y en la app. Si falla, usa el respaldo de SVG propio. Registra el resultado en decisions-log.md.
+2. Muéstrame un wireframe en texto (ASCII) de las pantallas, el árbol de componentes y cómo vas a dividir el trabajo en ramas feature/*, una por PR. Espera mi aprobación.
+
+Requisitos de la app (Expo, también en web), que consume solo projects-service:
+- Crear, seleccionar, editar y eliminar proyectos, incluida su fecha de corte.
+- Tabla de actividades editable (crear, editar y eliminar) con sus indicadores calculados.
+- Panel con los indicadores consolidados del proyecto.
+- Indicación visual del estado de CPI y SPI a partir del status y el label que devuelve el API. Según D-006, el estado se lee de status y nunca se deduce de value. No se reimplementa lógica EVM en el cliente, y NOT_APPLICABLE se ve distinto de un estado bueno o malo.
+- Gráfica que compare PV, EV y AC por actividad.
+- Los indicadores se recalculan apenas se guarda un cambio (D-010).
+- Si los indicadores responden 503, el CRUD sigue usable y el panel muestra un mensaje claro de "indicadores no disponibles".
+- Criterio de diseño: que cualquiera entienda de un vistazo si el proyecto va bien o mal. URL del API por variable de entorno. Estados de carga y de error visibles.
+- Configura jest-expo, que quedó pendiente desde la Fase 2, y prueba los componentes clave y la capa que consume el API.
+
+Usa el mismo protocolo de revisión: detente después de abrir cada PR, y cuando te escriba "Revisé el PR #N. Merge.", haz merge y arranca la siguiente rama.
+</pasted_content id="8457">
+~~~~
