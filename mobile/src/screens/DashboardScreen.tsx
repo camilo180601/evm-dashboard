@@ -1,6 +1,6 @@
 import type { CreateProjectRequest, ProjectResponse } from '@evm-dashboard/contracts';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApiClient } from '../api/api-client-context';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -9,7 +9,8 @@ import { ProjectFormModal } from '../components/ProjectFormModal';
 import { ProjectList } from '../components/ProjectList';
 import { ProjectPicker } from '../components/ProjectPicker';
 import { useDialogAction } from '../hooks/use-dialog-action';
-import { useProject, useProjects } from '../hooks/use-projects';
+import { useIndicators, useProject, useProjects } from '../hooks/use-projects';
+import { useWideLayout } from '../hooks/use-wide-layout';
 import { colors, layout, spacing } from '../theme/tokens';
 import { resolveSelection, withoutDeleted } from './project-selection';
 
@@ -18,7 +19,7 @@ const NO_DELETED_PROJECTS: ReadonlySet<string> = new Set();
 /** The only screen: a project list (sidebar or picker, D-026) and the selected project. */
 export function DashboardScreen() {
   const client = useApiClient();
-  const { width } = useWindowDimensions();
+  const wide = useWideLayout();
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [deletedIds, setDeletedIds] = useState(NO_DELETED_PROJECTS);
 
@@ -26,8 +27,10 @@ export function DashboardScreen() {
   const projects = withoutDeleted(loadedProjects, deletedIds);
   const selectedId = resolveSelection(projects, chosenId);
   const project = useProject(selectedId);
+  const indicators = useIndicators(selectedId);
   const reloadProjects = loadedProjects.reload;
   const reloadProject = project.reload;
+  const reloadIndicators = indicators.reload;
 
   const form = useDialogAction(
     useCallback(
@@ -38,10 +41,11 @@ export function DashboardScreen() {
         } else {
           await client.updateProject(editing.id, request);
           reloadProject();
+          reloadIndicators();
         }
         reloadProjects();
       },
-      [client, reloadProject, reloadProjects],
+      [client, reloadProject, reloadIndicators, reloadProjects],
     ),
   );
 
@@ -56,13 +60,18 @@ export function DashboardScreen() {
     ),
   );
 
+  const reloadAfterActivityChange = useCallback(() => {
+    reloadProject();
+    reloadIndicators();
+    reloadProjects();
+  }, [reloadProject, reloadIndicators, reloadProjects]);
+
   const listProps = {
     projects,
     selectedId,
     onSelect: setChosenId,
     onCreate: () => form.open(null),
   };
-  const wide = width >= layout.wideMinWidth;
   const hasProjects = (projects.data?.length ?? 0) > 0;
 
   return (
@@ -79,7 +88,13 @@ export function DashboardScreen() {
         )}
         <ScrollView style={styles.main} contentContainerStyle={styles.mainContent}>
           {selectedId === null ? null : (
-            <ProjectDashboard project={project} onEdit={form.open} onDelete={removal.open} />
+            <ProjectDashboard
+              project={project}
+              indicators={indicators}
+              onEdit={form.open}
+              onDelete={removal.open}
+              onActivitiesChanged={reloadAfterActivityChange}
+            />
           )}
         </ScrollView>
       </View>
