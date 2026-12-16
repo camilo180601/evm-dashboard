@@ -1,5 +1,6 @@
 import eslint from '@eslint/js';
 import prettier from 'eslint-config-prettier';
+import reactHooks from 'eslint-plugin-react-hooks';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import sonarjs from 'eslint-plugin-sonarjs';
 import globals from 'globals';
@@ -43,11 +44,16 @@ export default defineConfig(
     },
   },
   {
+    files: ['mobile/**/*.{ts,tsx}'],
+    extends: [reactHooks.configs.flat.recommended],
+    languageOptions: { globals: globals.browser },
+  },
+  {
     files: ['**/*.{js,mjs,cjs}'],
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
-    files: ['**/*.spec.ts', '**/test/fixtures/**/*.ts'],
+    files: ['**/*.spec.{ts,tsx}', '**/test/fixtures/**/*.ts', 'mobile/src/test-support/**/*.ts'],
     rules: {
       // Tests compare against concrete values calculated by hand.
       '@typescript-eslint/no-magic-numbers': 'off',
