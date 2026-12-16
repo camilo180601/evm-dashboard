@@ -1,5 +1,6 @@
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { validationException } from './common/validation-error-body';
 
 export const OPENAPI_PATH = 'api-docs';
 
@@ -22,7 +23,12 @@ function corsOrigins(): string[] {
 export function configureApp(app: INestApplication): void {
   app.enableCors({ origin: corsOrigins() });
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      exceptionFactory: validationException,
+    }),
   );
 }
 

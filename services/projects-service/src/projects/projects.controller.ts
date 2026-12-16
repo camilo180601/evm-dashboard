@@ -19,7 +19,7 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { ErrorResponseDto } from '../common/error-response.dto';
+import { ErrorResponseDto, ValidationErrorResponseDto } from '../common/error-response.dto';
 import { ParseObjectIdPipe } from '../common/parse-object-id.pipe';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { ProjectResponseDto, ProjectSummaryDto } from './dto/project-response.dto';
@@ -43,7 +43,10 @@ export class ProjectsController {
     description: 'Creates a project without activities. statusDate is required (D-004).',
   })
   @ApiCreatedResponse({ type: ProjectResponseDto, description: 'Project created.' })
-  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Invalid or unknown body field.' })
+  @ApiBadRequestResponse({
+    type: ValidationErrorResponseDto,
+    description: 'Invalid or unknown body field.',
+  })
   create(@Body() project: CreateProjectDto): Promise<ProjectResponseDto> {
     return this.projectsService.create(project);
   }
@@ -67,7 +70,7 @@ export class ProjectsController {
   })
   @ApiParam({ name: PROJECT_ID_PARAM, description: PROJECT_ID_DESCRIPTION })
   @ApiOkResponse({ type: ProjectResponseDto, description: 'The project.' })
-  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Malformed projectId.' })
+  @ApiBadRequestResponse({ type: ValidationErrorResponseDto, description: 'Malformed projectId.' })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: PROJECT_NOT_FOUND_DESCRIPTION })
   findOne(
     @Param(PROJECT_ID_PARAM, ParseObjectIdPipe) projectId: string,
@@ -83,7 +86,10 @@ export class ProjectsController {
   })
   @ApiParam({ name: PROJECT_ID_PARAM, description: PROJECT_ID_DESCRIPTION })
   @ApiOkResponse({ type: ProjectResponseDto, description: 'The updated project.' })
-  @ApiBadRequestResponse({ type: ErrorResponseDto, description: INVALID_PROJECT_DESCRIPTION })
+  @ApiBadRequestResponse({
+    type: ValidationErrorResponseDto,
+    description: INVALID_PROJECT_DESCRIPTION,
+  })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: PROJECT_NOT_FOUND_DESCRIPTION })
   update(
     @Param(PROJECT_ID_PARAM, ParseObjectIdPipe) projectId: string,
@@ -100,7 +106,7 @@ export class ProjectsController {
   })
   @ApiParam({ name: PROJECT_ID_PARAM, description: PROJECT_ID_DESCRIPTION })
   @ApiNoContentResponse({ description: 'Project deleted.' })
-  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Malformed projectId.' })
+  @ApiBadRequestResponse({ type: ValidationErrorResponseDto, description: 'Malformed projectId.' })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: PROJECT_NOT_FOUND_DESCRIPTION })
   remove(@Param(PROJECT_ID_PARAM, ParseObjectIdPipe) projectId: string): Promise<void> {
     return this.projectsService.remove(projectId);
