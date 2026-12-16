@@ -407,3 +407,12 @@ Cada entrada tiene el mismo formato: contexto, opciones con sus trade-offs, la r
 - **Contexto:** en `PATCH /projects/:projectId` todos los campos son opcionales. Con el `PartialType` estándar, `IsOptional` deja pasar también `null`, así que `{"name": null}` llegaría a Mongo, que lo rechaza por ser obligatorio y el API respondería 500.
 - **Regla aplicada:** validación estricta de D-005. `name` y `statusDate` se pueden omitir, pero si se envían deben ser válidos; `null` responde 400. `description` sí acepta `null`, que la borra, porque es opcional desde la creación.
 - **Decisión del candidato (2026-12-16):** «Acepto el subcaso del PATCH: name y statusDate se pueden omitir pero no pueden ser null, porque es lo coherente con la validación estricta de D-005.»
+
+### Subcasos de D-005 aplicados a las actividades (2026-12-16)
+
+Se resuelven con reglas ya decididas, así que Claude los aplicó sin preguntar y los registra aquí.
+
+- **`null` en la actualización parcial de una actividad.** Se aplica la misma regla que el candidato aceptó para el PATCH del proyecto: cada campo se puede omitir, pero si se envía debe ser válido, así que `null` responde 400. Ningún campo de la actividad acepta `null` porque todos son obligatorios al crearla.
+- **Mismas reglas de validación en los dos servicios.** `projects-service` valida las entradas de la actividad con las mismas reglas que `evm-service` (BAC > 0, porcentajes de 0 a 100, AC ≥ 0, números finitos). Los DTOs implementan `ActivityInput` de `packages/contracts` sin el `id`, que asigna la base de datos, como pide la condición de D-023.
+- **Longitud máxima del nombre de la actividad: 120 caracteres**, la misma que el nombre del proyecto. Es una convención de Claude, no una regla de PMI ni del enunciado; `evm-service` no limita la longitud porque solo recibe lo que `projects-service` ya validó.
+- **Un campo `id` en el cuerpo responde 400.** El id lo asigna la base de datos y no se puede cambiar; es la consecuencia de `forbidNonWhitelisted` (D-005).

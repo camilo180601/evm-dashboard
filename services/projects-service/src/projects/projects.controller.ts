@@ -28,7 +28,7 @@ import { ProjectsService } from './projects.service';
 
 export const PROJECT_ID_PARAM = 'projectId';
 
-const PROJECT_ID_DESCRIPTION = 'Project id (24-character hexadecimal ObjectId)';
+export const PROJECT_ID_DESCRIPTION = 'Project id (24-character hexadecimal ObjectId)';
 const INVALID_PROJECT_DESCRIPTION = 'Invalid body field or malformed projectId.';
 const PROJECT_NOT_FOUND_DESCRIPTION = 'No project with that id.';
 

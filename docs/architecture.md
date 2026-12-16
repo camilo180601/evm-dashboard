@@ -79,7 +79,7 @@ Contiene los tipos de la petición y la respuesta de `POST /evm/calculations`, y
 
 ## API pública de projects-service
 
-Todos los errores usan el formato estándar de NestJS `{ statusCode, message, error }` ([D-019](ai/decisions-log.md)). Un id que no es un ObjectId de 24 caracteres hexadecimales responde 400 con un mensaje que nombra el parámetro, no 404 ([D-020](ai/decisions-log.md)). Los campos desconocidos en el cuerpo responden 400.
+Todos los errores usan el formato estándar de NestJS `{ statusCode, message, error }` ([D-019](ai/decisions-log.md)). Un id que no es un ObjectId de 24 caracteres hexadecimales responde 400 con un mensaje que nombra el parámetro, no 404 ([D-020](ai/decisions-log.md)). Los campos desconocidos en el cuerpo responden 400. En las rutas de actividades, el 404 distingue si falta el proyecto o si falta la actividad dentro de un proyecto que sí existe.
 
 | Método y ruta | Éxito | Errores | Qué hace |
 |---|---|---|---|
@@ -88,6 +88,9 @@ Todos los errores usan el formato estándar de NestJS `{ statusCode, message, er
 | `GET /projects/:projectId` | 200 | 400, 404 | Devuelve el proyecto con las entradas de sus actividades, sin indicadores. |
 | `PATCH /projects/:projectId` | 200 | 400, 404 | Cambia solo los campos enviados. `name` y `statusDate` se pueden omitir pero no enviar como `null`; `description: null` la borra. |
 | `DELETE /projects/:projectId` | 204 | 400, 404 | Borra el proyecto con sus actividades embebidas. |
+| `POST /projects/:projectId/activities` | 201 | 400, 404 | Agrega una actividad con sus entradas EVM: `name`, `budgetAtCompletion` (> 0), `plannedPercent` y `actualPercent` (0 a 100) y `actualCost` (≥ 0). Responde con la actividad y su `id`. |
+| `PATCH /projects/:projectId/activities/:activityId` | 200 | 400, 404 | Cambia solo los campos enviados, con las mismas reglas; ninguno se puede enviar como `null`. Responde con la actividad. |
+| `DELETE /projects/:projectId/activities/:activityId` | 204 | 400, 404 | Quita la actividad del proyecto. |
 
 CORS acepta los orígenes de `CORS_ORIGINS`, separados por comas; por defecto, `http://localhost:8081`, el servidor web de Expo.
 

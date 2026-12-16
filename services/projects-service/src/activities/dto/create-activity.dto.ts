@@ -1,0 +1,36 @@
+import type { ActivityInput } from '@evm-dashboard/contracts';
+import { ApiProperty } from '@nestjs/swagger';
+import {
+  ACTUAL_COST_PROPERTY,
+  ACTUAL_PERCENT_PROPERTY,
+  BUDGET_AT_COMPLETION_PROPERTY,
+  IsActivityName,
+  IsActualCost,
+  IsBudgetAtCompletion,
+  IsPercent,
+  NAME_PROPERTY,
+  PLANNED_PERCENT_PROPERTY,
+} from './activity-fields';
+
+/** The activity inputs of the contract; the id is assigned by the database. */
+export class CreateActivityDto implements Omit<ActivityInput, 'id'> {
+  @ApiProperty(NAME_PROPERTY)
+  @IsActivityName()
+  name!: string;
+
+  @ApiProperty(BUDGET_AT_COMPLETION_PROPERTY)
+  @IsBudgetAtCompletion()
+  budgetAtCompletion!: number;
+
+  @ApiProperty(PLANNED_PERCENT_PROPERTY)
+  @IsPercent()
+  plannedPercent!: number;
+
+  @ApiProperty(ACTUAL_PERCENT_PROPERTY)
+  @IsPercent()
+  actualPercent!: number;
+
+  @ApiProperty(ACTUAL_COST_PROPERTY)
+  @IsActualCost()
+  actualCost!: number;
+}
