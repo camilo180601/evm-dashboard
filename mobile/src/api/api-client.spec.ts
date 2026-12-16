@@ -151,7 +151,7 @@ describe('createApiClient', () => {
       await client.createActivity(PROJECT.id, { ...DESIGN, actualCost: Number.NaN });
 
       const [, init] = fetchFn.mock.calls[0] ?? [];
-      expect(JSON.parse(String(init?.body))).toMatchObject({ actualCost: null });
+      expect(JSON.parse(init?.body as string)).toMatchObject({ actualCost: null });
     });
 
     it('keeps the messages of each field of a 400 (D-031)', async () => {
