@@ -35,6 +35,9 @@
       "<rootDir>/src"
     ],
     "testRegex": ".*\\.spec\\.tsx?$",
+    "setupFiles": [
+      "<rootDir>/src/test-support/jest-setup.ts"
+    ],
     "collectCoverageFrom": [
       "src/api/**/*.{ts,tsx}",
       "src/hooks/**/*.ts",
