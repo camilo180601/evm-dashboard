@@ -4,6 +4,7 @@ import { Types, type Model } from 'mongoose';
 import type { ActivityResponseDto } from '../projects/dto/project-response.dto';
 import { toActivityResponse } from '../projects/project.mapper';
 import { projectNotFound } from '../projects/projects.service';
+import type { Activity } from '../projects/schemas/activity.schema';
 import { Project, type ProjectDocument } from '../projects/schemas/project.schema';
 import type { CreateActivityDto } from './dto/create-activity.dto';
 import type { UpdateActivityDto } from './dto/update-activity.dto';
@@ -26,6 +27,14 @@ function positionalChanges(changes: UpdateActivityDto): Record<string, unknown> 
 }
 
 /**
+ * The activity with that id in the project returned by an update, or undefined when the update
+ * matched no project. The lookup and the not-found case are one check, so no branch is unreachable.
+ */
+function findActivity(project: ProjectDocument | null, activityId: string): Activity | undefined {
+  return project?.activities.find(({ _id }) => _id.toString() === activityId);
+}
+
+/**
  * Activities are embedded in their project (D-003), so every change is a single atomic update of
  * the project document.
  */
@@ -42,10 +51,11 @@ export class ActivitiesService {
         AFTER_UPDATE,
       )
       .exec();
-    if (project === null) {
+    const created = findActivity(project, activityId.toString());
+    if (created === undefined) {
       throw projectNotFound(projectId);
     }
-    return this.activityOf(project, activityId.toString());
+    return toActivityResponse(created);
   }
 
   async update(
@@ -60,10 +70,11 @@ export class ActivitiesService {
         AFTER_UPDATE,
       )
       .exec();
-    if (project === null) {
+    const updated = findActivity(project, activityId);
+    if (updated === undefined) {
       throw await this.notFound(projectId, activityId);
     }
-    return this.activityOf(project, activityId);
+    return toActivityResponse(updated);
   }
 
   async remove(projectId: string, activityId: string): Promise<void> {
@@ -82,13 +93,5 @@ export class ActivitiesService {
   private async notFound(projectId: string, activityId: string): Promise<NotFoundException> {
     const projectExists = (await this.projectModel.exists({ _id: projectId }).exec()) !== null;
     return projectExists ? activityNotFound(projectId, activityId) : projectNotFound(projectId);
-  }
-
-  private activityOf(project: ProjectDocument, activityId: string): ActivityResponseDto {
-    const activity = project.activities.find(({ _id }) => _id.toString() === activityId);
-    if (activity === undefined) {
-      throw activityNotFound(project._id.toString(), activityId);
-    }
-    return toActivityResponse(activity);
   }
 }
