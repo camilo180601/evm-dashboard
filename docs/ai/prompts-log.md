@@ -303,3 +303,14 @@ Cuando apruebe, implementa respetando D-003 (actividades embebidas), D-004 (stat
 - Cada rama con sus commits atómicos, incluido el de prompts-log.md, y su PR a develop. Espera mi revisión antes de cada merge.
 </pasted_content id="8457">
 ~~~~
+
+---
+
+**16/12/2026, 12:42:42 a. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/.gitignore in the IDE. This may or may not be related to the current task.</ide_opened_file>
+Apruebo el diseño completo y tus recomendaciones de D-018 a D-022 (opción A en todas). Registra mi aprobación en decisions-log.md.
+
+Empieza por feature/evm-calculation-endpoint y sigue el orden de ramas que propusiste. Después de abrir cada PR, detente y espera mi revisión. Cuando te escriba "Revisé el PR #N. Merge.", verifica lint y tests, haz merge a develop con merge commit, borra la rama remota, actualiza develop en local y arranca la siguiente rama sin esperar otro prompt. Si te pido ajustes, aplícalos en la misma rama antes del merge.
+~~~~
