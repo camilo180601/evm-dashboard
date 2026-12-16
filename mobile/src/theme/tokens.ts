@@ -1,0 +1,29 @@
+/** Design tokens shared by every component, so no style repeats a raw number or color. */
+export const colors = {
+  background: '#f8fafc',
+  surface: '#ffffff',
+  border: '#e2e8f0',
+  text: '#0f172a',
+  muted: '#64748b',
+  primary: '#1d4ed8',
+  onPrimary: '#ffffff',
+  danger: '#b91c1c',
+  onDanger: '#ffffff',
+  selected: '#eff6ff',
+  overlay: 'rgba(15, 23, 42, 0.45)',
+  errorBackground: '#fef2f2',
+  errorText: '#991b1b',
+} as const;
+
+export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
+
+export const radius = { sm: 6, md: 10 } as const;
+
+export const fontSize = { sm: 12, md: 14, lg: 16, xl: 20, xxl: 24 } as const;
+
+export const layout = {
+  /** From this width on, the project list is a sidebar next to the dashboard (D-026). */
+  wideMinWidth: 900,
+  sidebarWidth: 280,
+  dialogMaxWidth: 480,
+} as const;
