@@ -455,3 +455,11 @@ Pero el cambio del backend no va en esta rama, porque es otra funcionalidad. Gua
 ~~~~text
 Revisé el PR #8. Acepto dejar evm-service en inglés. Pero traduce también el mensaje de id malformado de D-020: es parte de la API pública de projects-service y no quiero que responda en dos idiomas, aunque la app no lo use. Actualiza su prueba y regístralo en D-031. Después de eso, merge.
 ~~~~
+
+---
+
+**16/12/2026, 2:03:39 a. m.**
+
+~~~~text
+Revisé el PR #9. Merge.
+~~~~
