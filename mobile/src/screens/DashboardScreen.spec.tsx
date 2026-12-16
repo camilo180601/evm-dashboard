@@ -220,6 +220,48 @@ describe('DashboardScreen', () => {
     expect(listProjects).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps the project and its activities editable when the indicators answer 503', async () => {
+    const user = userEvent.setup();
+    const getIndicators = jest.fn(() =>
+      Promise.reject(
+        new ApiError(503, ['El servicio de cálculo de indicadores no está disponible']),
+      ),
+    );
+    const updateActivity = jest.fn(() => Promise.resolve({ ...DESIGN, actualCost: 4000 }));
+    await renderScreen({ listProjects: listing([PROJECT_SUMMARY]), getIndicators, updateActivity });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('⚠ Indicadores no disponibles');
+    expect(
+      screen.queryByRole('header', { name: 'PV, EV y AC por actividad' }),
+    ).not.toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Editar actividad Diseño' }));
+    await user.clear(screen.getByLabelText('Costo real (AC)'));
+    await user.type(screen.getByLabelText('Costo real (AC)'), '4.000');
+    await user.press(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(updateActivity).toHaveBeenCalledWith(
+      PROJECT.id,
+      DESIGN.id,
+      expect.objectContaining({ actualCost: 4000 }),
+    );
+    expect(screen.queryByRole('header', { name: 'Editar actividad' })).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Editar proyecto' })).toBeEnabled();
+  });
+
+  it('shows the verdicts, the figures and the chart of the selected project', async () => {
+    await renderScreen({
+      listProjects: listing([PROJECT_SUMMARY]),
+      getIndicators: jest.fn(() => Promise.resolve(INDICATORS)),
+    });
+
+    expect(await screen.findByText('✓ Bajo presupuesto')).toBeOnTheScreen();
+    expect(screen.getByText('✓ Adelantado')).toBeOnTheScreen();
+    expect(screen.getByTestId('metric-EAC')).toHaveAccessibleName(
+      'EAC, Estimado al completar, 8.000',
+    );
+    expect(screen.getByRole('header', { name: 'PV, EV y AC por actividad' })).toBeOnTheScreen();
+  });
+
   it('offers to retry when the selected project cannot be loaded', async () => {
     const user = userEvent.setup();
     const getProject = jest
