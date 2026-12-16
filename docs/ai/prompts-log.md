@@ -191,3 +191,115 @@ Desde develop actualizado crea feature/evm-calculation. Implementa el cálculo E
 3. Ejecuta la cobertura y muéstrame el reporte de la capa de negocio.
 4. Haz commits atómicos (tests y código pueden ir por separado), incluido el de prompts-log.md, abre el PR a develop y espera mi revisión.
 ~~~~
+
+---
+
+**16/12/2026, 12:34:00 a. m.**
+
+~~~~text
+<pasted_content id="8457">
+Apruebo los tests y los subcasos que resolviste: el modo de redondeo, la etiqueta "No aplica" y el proyecto sin actividades en NOT_APPLICABLE.
+
+Antes de implementar, agrega dos tests:
+1. Que un proyecto sin actividades (NOT_APPLICABLE, con su causa) se distinga de un proyecto con actividades que tienen todas PV = 0 y EV = 0 (ON_SCHEDULE, por la regla del signo del SV). Son decisiones distintas a propósito y un test debe documentarlo.
+2. Que el EAC del proyecto sigue definido cuando una de sus actividades tiene AC = 0 pero la suma de AC del proyecto es mayor que 0. Ese fue el argumento para elegir ΣBAC / CPI en D-009, y quiero que quede probado.
+
+Sobre la alerta de sonarjs/no-floating-point-equality: desactiva la regla solo para los archivos de test en la configuración de ESLint, con un comentario que explique que ahí se comparan valores ya redondeados. No uses comentarios eslint-disable dentro del código.
+
+Después implementa, ejecuta la cobertura y muéstrame el reporte. Haz los commits atómicos (primero los tests, luego la implementación y al final prompts-log.md), abre el PR a develop y espera mi revisión.
+</pasted_content id="8457">
+~~~~
+
+---
+
+**16/12/2026, 12:38:10 a. m.**
+
+~~~~text
+<ide_selection>The user selected the lines 1 to 60 from /Users/macbook/Documents/Proyectos/testTrycore/eslint.config.mjs:
+import eslint from '@eslint/js';
+import prettier from 'eslint-config-prettier';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import sonarjs from 'eslint-plugin-sonarjs';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+const ALLOWED_NUMBERS = [-1, 0, 1];
+
+export default defineConfig(
+  globalIgnores([
+    '**/node_modules/',
+    '**/dist/',
+    '**/coverage/',
+    '**/.expo/',
+    '**/web-build/',
+    'eslint.config.mjs',
+  ]),
+  eslint.configs.recommended,
+  tseslint.configs.recommendedTypeChecked,
+  sonarjs.configs.recommended,
+  {
+    languageOptions: {
+      globals: globals.node,
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      'no-magic-numbers': 'off',
+      '@typescript-eslint/no-magic-numbers': [
+        'error',
+        {
+          ignore: ALLOWED_NUMBERS,
+          ignoreEnums: true,
+          ignoreNumericLiteralTypes: true,
+          ignoreReadonlyClassProperties: true,
+          ignoreTypeIndexes: true,
+          enforceConst: true,
+        },
+      ],
+    },
+  },
+  {
+    files: ['**/*.{js,mjs,cjs}'],
+    extends: [tseslint.configs.disableTypeChecked],
+  },
+  {
+    files: ['**/*.spec.ts', '**/test/fixtures/**/*.ts'],
+    rules: {
+      // Tests compare against concrete values calculated by hand.
+      '@typescript-eslint/no-magic-numbers': 'off',
+      // Tests compare values the domain has already rounded to a fixed number of decimals,
+      // so exact equality is the intended assertion.
+      'sonarjs/no-floating-point-equality': 'off',
+    },
+  },
+  prettier,
+);
+
+
+This may or may not be related to the current task.</ide_selection>
+
+
+<pasted_content id="8457">
+Primera parte, cerrar el PR #2:
+
+Revisé el PR #2. Acepto el test extra de roundToDecimals(1e-9): está bien justificado y lo escribiste antes de la implementación. Verifica lint y tests, haz merge a develop con merge commit, borra la rama remota y actualiza develop en local.
+
+Segunda parte, API REST:
+
+Antes de codificar, propón el diseño y espera mi aprobación:
+- projects-service (API pública): rutas, verbos, payloads de request y response, códigos de estado y formato de error del CRUD de proyectos y actividades, y dónde se exponen los indicadores por actividad y los consolidados con su interpretación.
+- evm-service: el endpoint POST /evm/calculations según el contrato de docs/architecture.md.
+- Errores entre servicios: el 503 cuando evm-service no responde, el timeout de la llamada y qué pasa si evm-service responde con un error de validación.
+- Cómo vas a dividir el trabajo en ramas feature/*, una por PR, para que el historial muestre cada funcionalidad por separado.
+
+Cuando apruebe, implementa respetando D-003 (actividades embebidas), D-004 (statusDate en el proyecto), D-005 (validación de entradas) y D-006 (el estado de cada índice va separado de su valor):
+- DTOs validados con class-validator; controladores delgados que solo delegan; lógica en servicios; el cálculo EVM vive solo en evm-service.
+- Errores consistentes: 400 por validación, 404 por recurso inexistente y 503 si evm-service no responde.
+- OpenAPI con @nestjs/swagger en /api-docs de cada servicio: descripción, esquemas de request y response y respuestas de error en cada endpoint.
+- Al menos un test de integración por endpoint (Supertest + mongodb-memory-server) que valide status, forma y valores de la respuesta. Para los indicadores, usa el caso de referencia. En projects-service, simula evm-service y prueba también el camino del 503.
+- Cobertura de al menos 80 % en la capa de negocio de projects-service.
+- Cada rama con sus commits atómicos, incluido el de prompts-log.md, y su PR a develop. Espera mi revisión antes de cada merge.
+</pasted_content id="8457">
+~~~~

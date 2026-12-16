@@ -1,0 +1,20 @@
+export enum CostPerformanceStatus {
+  UNDER_BUDGET = 'UNDER_BUDGET',
+  ON_BUDGET = 'ON_BUDGET',
+  OVER_BUDGET = 'OVER_BUDGET',
+  NOT_APPLICABLE = 'NOT_APPLICABLE',
+}
+
+export enum SchedulePerformanceStatus {
+  AHEAD = 'AHEAD',
+  ON_SCHEDULE = 'ON_SCHEDULE',
+  BEHIND = 'BEHIND',
+  NOT_APPLICABLE = 'NOT_APPLICABLE',
+}
+
+export enum UndefinedIndicatorReason {
+  NO_ACTUAL_COST = 'NO_ACTUAL_COST',
+  NO_PLANNED_VALUE = 'NO_PLANNED_VALUE',
+  NO_EARNED_VALUE = 'NO_EARNED_VALUE',
+  NO_ACTIVITIES = 'NO_ACTIVITIES',
+}

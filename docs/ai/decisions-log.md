@@ -184,6 +184,11 @@ Cada entrada tiene el mismo formato: contexto, opciones con sus trade-offs, la r
   - Advertencia: la función de redondeo necesita tests propios. `Math.round` redondea −2.5 a −2, y 1.005 se representa internamente como 1.00499…
 - **Decisión del candidato (2026-12-15):** «D-007 y D-008: redondeo a 2 decimales una sola vez al final del dominio, y el estado de CPI y SPI (por debajo, igual o por encima de 1) se calcula sobre ese valor redondeado. No sigo tu recomendación de comparar de forma exacta, porque así la etiqueta nunca contradice el número que ve el líder de proyecto. Asumo la banda implícita de ±0,005 y la documento.»
 - **Aclaración posterior (2026-12-16):** el candidato interpretó mal "comparación exacta" en la recomendación A de D-008 (ver la aclaración en D-008). La frase "No sigo tu recomendación de comparar de forma exacta" se basa en esa mala interpretación. En D-007 el candidato eligió la opción A: redondear una sola vez al final del dominio y calcular el estado sobre el valor redondeado. Esa era la recomendación de Claude, así que el candidato sí la siguió. Esta entrada no cuenta como una decisión en la que no se siguió a la IA.
+- **Subcaso resuelto con reglas ya decididas (Claude, 2026-12-16): modo de redondeo.**
+  - Esta entrada advierte que `Math.round` lleva −2.5 a −2 y que 1.005 se almacena como 1.00499…, y presenta los dos comportamientos como defectos a cubrir con tests.
+  - Por eso se redondea a 2 decimales con la mitad alejándose de cero, sobre el valor decimal que se ve: 1.005 → 1.01, 2.675 → 2.68 y −0.125 → −0.13.
+  - Un resultado de −0 se normaliza a 0, para que nunca se muestre "−0.00".
+  - **Aprobado por el candidato (2026-12-16):** «Apruebo los tests y los subcasos que resolviste: el modo de redondeo, la etiqueta "No aplica" y el proyecto sin actividades en NOT_APPLICABLE.»
 
 ## D-008 — Estado cuando el índice es igual a 1 (OQ-5) (2026-12-15)
 
@@ -198,6 +203,10 @@ Cada entrada tiene el mismo formato: contexto, opciones con sus trade-offs, la r
 - **Recomendación de Claude:** A como decisión provisional, con el umbral definido como constante con nombre para poder pasar a B sin tocar la lógica si Trycore responde.
 - **Decisión del candidato (2026-12-15):** «D-007 y D-008: redondeo a 2 decimales una sola vez al final del dominio, y el estado de CPI y SPI (por debajo, igual o por encima de 1) se calcula sobre ese valor redondeado. No sigo tu recomendación de comparar de forma exacta, porque así la etiqueta nunca contradice el número que ve el líder de proyecto. Asumo la banda implícita de ±0,005 y la documento.»
 - **Aclaración posterior (2026-12-15):** el candidato interpretó mal "comparación exacta" en la recomendación A. Esa recomendación ya calculaba el estado sobre el índice redondeado de D-007 ("exacto a 2 decimales"), así que en D-008 el candidato sí siguió la recomendación de Claude. Esta entrada no cuenta como una decisión en la que no se siguió a la IA.
+- **Subcaso resuelto con reglas ya decididas (Claude, 2026-12-16): etiqueta de `NOT_APPLICABLE`.**
+  - El contexto de esta entrada da los textos de los tres estados, y D-006 agrega `NOT_APPLICABLE`.
+  - Para que la API también devuelva una interpretación en ese caso, la etiqueta es "No aplica", tanto para CPI como para SPI.
+  - **Aprobado por el candidato (2026-12-16):** «Apruebo los tests y los subcasos que resolviste: el modo de redondeo, la etiqueta "No aplica" y el proyecto sin actividades en NOT_APPLICABLE.»
 
 ## D-009 — Consolidación del EAC del proyecto (OQ-3) (2026-12-15)
 
