@@ -314,3 +314,13 @@ Apruebo el diseño completo y tus recomendaciones de D-018 a D-022 (opción A en
 
 Empieza por feature/evm-calculation-endpoint y sigue el orden de ramas que propusiste. Después de abrir cada PR, detente y espera mi revisión. Cuando te escriba "Revisé el PR #N. Merge.", verifica lint y tests, haz merge a develop con merge commit, borra la rama remota, actualiza develop en local y arranca la siguiente rama sin esperar otro prompt. Si te pido ajustes, aplícalos en la misma rama antes del merge.
 ~~~~
+
+---
+
+**16/12/2026, 12:47:18 a. m.**
+
+~~~~text
+Acepto la segunda copia de las clases de respuesta de Swagger en projects-service, con una condición: que implementen las interfaces de packages/contracts, como los DTOs, para que el compilador detecte si alguna copia se desvía del contrato. Regístralo en decisions-log.md. Si en algún momento apareciera una tercera copia, propónme abstraerla.
+
+Revisé el PR #3. Merge.
+~~~~
