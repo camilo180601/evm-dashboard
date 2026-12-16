@@ -484,4 +484,5 @@ Se resuelven con reglas ya decididas, así que Claude los aplicó sin preguntar 
   - Los índices se muestran siempre con dos decimales (`1,00`, `1,20`), porque el API ya los redondea a 2 (D-007) y así las columnas quedan alineadas.
   - Los porcentajes de avance usan el mismo formato que el dinero, con el signo `%` (`33,3 %`).
   - El signo negativo es el que produce `Intl` para es-CO (`-7.862,07`).
+- **Aceptación de las convenciones (2026-12-16):** «Acepto tus convenciones de D-030: índices con dos decimales fijos y porcentajes con %.»
 - **Pendiente de verificar:** las pruebas corren en Node (ICU 78), que agrupa los miles desde 4 cifras (`4.800`). El motor de JavaScript de la app (Hermes) usa el ICU del sistema operativo. Se revisará en el simulador que muestra lo mismo.
