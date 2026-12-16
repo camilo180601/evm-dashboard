@@ -447,3 +447,11 @@ D-031: opción B. Mensajes en español en los DTOs de projects-service y un mapa
 
 Pero el cambio del backend no va en esta rama, porque es otra funcionalidad. Guarda tu trabajo de feature/mobile-projects sin commits wip (por ejemplo con git stash). Crea feature/localized-validation-errors desde develop con los mensajes, el exceptionFactory, el campo errors documentado en OpenAPI y las pruebas de integración actualizadas, y abre su PR. Cuando lo apruebe y lo mergees, actualiza feature/mobile-projects con develop, recupera tu trabajo y sigue con el formulario de proyecto.
 ~~~~
+
+---
+
+**16/12/2026, 2:00:23 a. m.**
+
+~~~~text
+Revisé el PR #8. Acepto dejar evm-service en inglés. Pero traduce también el mensaje de id malformado de D-020: es parte de la API pública de projects-service y no quiero que responda en dos idiomas, aunque la app no lo use. Actualiza su prueba y regístralo en D-031. Después de eso, merge.
+~~~~
