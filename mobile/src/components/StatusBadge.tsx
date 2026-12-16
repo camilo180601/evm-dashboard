@@ -1,0 +1,56 @@
+import type { PerformanceIndex } from '@evm-dashboard/contracts';
+import { StyleSheet, Text, View } from 'react-native';
+import { formatIndex } from '../theme/formatters';
+import { appearanceOf, describeReason, type PerformanceStatus } from '../theme/status-appearance';
+
+interface StatusBadgeProps {
+  /** CPI or SPI exactly as the API returns it. */
+  index: PerformanceIndex<PerformanceStatus>;
+  testID?: string;
+}
+
+/**
+ * Shows the status of CPI or SPI with the label of the API. The look depends only on the
+ * status (D-006); the value, when there is one, is shown but never interpreted.
+ */
+export function StatusBadge({ index, testID }: Readonly<StatusBadgeProps>) {
+  const appearance = appearanceOf(index.status);
+  const value = index.value === null ? null : formatIndex(index.value);
+  const reason = index.reason === null ? null : describeReason(index.reason);
+  const accessibilityLabel = [value, index.label, reason].filter(Boolean).join(', ');
+
+  return (
+    <View
+      testID={testID}
+      accessible
+      accessibilityLabel={accessibilityLabel}
+      style={[
+        styles.badge,
+        {
+          backgroundColor: appearance.background,
+          borderColor: appearance.color,
+          borderStyle: appearance.borderStyle,
+        },
+      ]}
+    >
+      <Text style={[styles.main, { color: appearance.color }]}>
+        {appearance.icon} {value === null ? index.label : `${value} · ${index.label}`}
+      </Text>
+      {reason === null ? null : (
+        <Text style={[styles.reason, { color: appearance.color }]}>{reason}</Text>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  badge: {
+    alignSelf: 'flex-start',
+    borderRadius: 6,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  main: { fontSize: 14, fontWeight: '600' },
+  reason: { fontSize: 12, marginTop: 2 },
+});
