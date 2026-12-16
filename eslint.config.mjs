@@ -47,9 +47,13 @@ export default defineConfig(
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
-    files: ['**/*.spec.ts'],
+    files: ['**/*.spec.ts', '**/test/fixtures/**/*.ts'],
     rules: {
+      // Tests compare against concrete values calculated by hand.
       '@typescript-eslint/no-magic-numbers': 'off',
+      // Tests compare values the domain has already rounded to a fixed number of decimals,
+      // so exact equality is the intended assertion.
+      'sonarjs/no-floating-point-equality': 'off',
     },
   },
   prettier,
