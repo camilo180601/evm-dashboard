@@ -3,6 +3,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { ValidateWhenPresent } from '../../common/validate-when-present.decorator';
 import {
   ACTUAL_COST_PROPERTY,
+  ACTUAL_PERCENT_LABEL,
   ACTUAL_PERCENT_PROPERTY,
   BUDGET_AT_COMPLETION_PROPERTY,
   IsActivityName,
@@ -10,6 +11,7 @@ import {
   IsBudgetAtCompletion,
   IsPercent,
   NAME_PROPERTY,
+  PLANNED_PERCENT_LABEL,
   PLANNED_PERCENT_PROPERTY,
 } from './activity-fields';
 
@@ -27,12 +29,12 @@ export class UpdateActivityDto implements UpdateActivityRequest {
 
   @ApiPropertyOptional(PLANNED_PERCENT_PROPERTY)
   @ValidateWhenPresent()
-  @IsPercent()
+  @IsPercent(PLANNED_PERCENT_LABEL)
   plannedPercent?: number;
 
   @ApiPropertyOptional(ACTUAL_PERCENT_PROPERTY)
   @ValidateWhenPresent()
-  @IsPercent()
+  @IsPercent(ACTUAL_PERCENT_LABEL)
   actualPercent?: number;
 
   @ApiPropertyOptional(ACTUAL_COST_PROPERTY)

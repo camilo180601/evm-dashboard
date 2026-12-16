@@ -2,6 +2,7 @@ import type { CreateActivityRequest } from '@evm-dashboard/contracts';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   ACTUAL_COST_PROPERTY,
+  ACTUAL_PERCENT_LABEL,
   ACTUAL_PERCENT_PROPERTY,
   BUDGET_AT_COMPLETION_PROPERTY,
   IsActivityName,
@@ -9,6 +10,7 @@ import {
   IsBudgetAtCompletion,
   IsPercent,
   NAME_PROPERTY,
+  PLANNED_PERCENT_LABEL,
   PLANNED_PERCENT_PROPERTY,
 } from './activity-fields';
 
@@ -23,11 +25,11 @@ export class CreateActivityDto implements CreateActivityRequest {
   budgetAtCompletion!: number;
 
   @ApiProperty(PLANNED_PERCENT_PROPERTY)
-  @IsPercent()
+  @IsPercent(PLANNED_PERCENT_LABEL)
   plannedPercent!: number;
 
   @ApiProperty(ACTUAL_PERCENT_PROPERTY)
-  @IsPercent()
+  @IsPercent(ACTUAL_PERCENT_LABEL)
   actualPercent!: number;
 
   @ApiProperty(ACTUAL_COST_PROPERTY)
