@@ -437,3 +437,13 @@ Acepto tus convenciones de D-030: índices con dos decimales fijos y porcentajes
 
 Revisé el PR #7. Merge.
 ~~~~
+
+---
+
+**16/12/2026, 1:55:22 a. m.**
+
+~~~~text
+D-031: opción B. Mensajes en español en los DTOs de projects-service y un mapa errors por campo en el cuerpo del 400, sin cambiar el resto del formato de D-019. Así la app marca el campo que falla sin conocer ninguna regla de validación.
+
+Pero el cambio del backend no va en esta rama, porque es otra funcionalidad. Guarda tu trabajo de feature/mobile-projects sin commits wip (por ejemplo con git stash). Crea feature/localized-validation-errors desde develop con los mensajes, el exceptionFactory, el campo errors documentado en OpenAPI y las pruebas de integración actualizadas, y abre su PR. Cuando lo apruebe y lo mergees, actualiza feature/mobile-projects con develop, recupera tu trabajo y sigue con el formulario de proyecto.
+~~~~
