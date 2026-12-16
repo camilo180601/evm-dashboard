@@ -333,3 +333,59 @@ Cada entrada tiene el mismo formato: contexto, opciones con sus trade-offs, la r
   - **Archivos quitados de la plantilla de Expo:** `LICENSE` (MIT de Expo), `AGENTS.md` y `mobile/.claude/settings.json`, que activaba un plugin de Claude.
   - **`jest-expo` para `mobile` queda para la Fase 5,** cuando exista el primer componente que probar.
 - **Decisión del candidato (2026-12-16):** «Revisé el PR #1 y acepto las decisiones que tomaste por tu cuenta: la capa de negocio para la cobertura, /health, la regla de números mágicos desactivada en los tests, los puertos por servicio, las exclusiones de Prettier, lo que quitaste de la plantilla de Expo y dejar jest-expo para la Fase 5.»
+
+## D-018 — Dónde se exponen los indicadores en la API pública (2026-12-16)
+
+- **Contexto:** `projects-service` necesita una lectura del proyecto con sus indicadores, calculados por `evm-service` en cada lectura (D-010). Si `evm-service` no responde, esa lectura devuelve 503 (D-001).
+- **Opciones:**
+  - **A) Un endpoint aparte, `GET /projects/:projectId/indicators`.** El CRUD (`GET /projects/:projectId`) no depende de `evm-service`. Si `evm-service` cae, el líder puede seguir viendo y editando sus actividades, y solo la vista de indicadores devuelve 503. El dashboard hace dos llamadas.
+  - **B) Los indicadores dentro de `GET /projects/:projectId`.** El dashboard hace una sola llamada, pero cualquier caída de `evm-service` deja al proyecto entero sin poder leerse.
+- **Recomendación de Claude:** A, porque aísla la falla de `evm-service` en la única vista que lo necesita, y el 503 deja de bloquear el CRUD.
+- **Decisión del candidato (2026-12-16):** «Apruebo el diseño completo y tus recomendaciones de D-018 a D-022 (opción A en todas).»
+
+## D-019 — Formato de los errores de la API (2026-12-16)
+
+- **Contexto:** se piden errores consistentes: 400 por validación, 404 por recurso inexistente y 503 si `evm-service` no responde. NestJS ya responde `{ statusCode, message, error }`. En los errores de validación `message` es un arreglo de textos, y en los demás es un texto.
+- **Opciones:**
+  - **A) El formato estándar de NestJS, documentado en OpenAPI** como un esquema `ErrorResponse` con `message` de tipo texto o arreglo de textos. No requiere código adicional y es el formato que cualquier desarrollador de Nest reconoce.
+  - **B) Un formato propio con un filtro global de excepciones,** por ejemplo `{ statusCode, error, message: string[], path, timestamp }`. `message` sería siempre un arreglo y la respuesta incluiría la ruta y la hora. A cambio, hay que escribir y probar un filtro en cada servicio, o crear un paquete compartido.
+- **Recomendación de Claude:** A, porque ya es consistente en los dos servicios sin agregar código, y al frontend le basta con el código de estado y el mensaje.
+- **Decisión del candidato (2026-12-16):** «Apruebo el diseño completo y tus recomendaciones de D-018 a D-022 (opción A en todas).»
+
+## D-020 — Identificador con formato inválido en la ruta (2026-12-16)
+
+- **Contexto:** `:projectId` y `:activityId` son ObjectId de MongoDB. Hay que decidir qué responder cuando el valor ni siquiera tiene formato de ObjectId, por ejemplo `/projects/abc`.
+- **Opciones:**
+  - **A) 400**, con un mensaje que indica qué parámetro es inválido. Es un error de validación de la petición y se distingue de un recurso que no existe.
+  - **B) 404**, tratándolo como un recurso inexistente. Es más simple, pero esconde un error del cliente.
+- **Recomendación de Claude:** A, porque es coherente con la regla de 400 por validación y 404 por recurso inexistente.
+- **Decisión del candidato (2026-12-16):** «Apruebo el diseño completo y tus recomendaciones de D-018 a D-022 (opción A en todas).»
+
+## D-021 — Qué responde `projects-service` si `evm-service` rechaza la petición con 400 (2026-12-16)
+
+- **Contexto:** `projects-service` valida las actividades con las mismas reglas que `evm-service` (D-005). Si `evm-service` responde 400, el error no es de quien llamó a la API pública: es un error interno, porque las reglas divergieron o se guardó un dato inválido.
+- **Opciones:**
+  - **A) 500**, registrando en el log el detalle que devolvió `evm-service`. Comunica la verdad: el cliente no hizo nada mal.
+  - **B) 502 Bad Gateway.** Indica un problema con el servicio de arriba, pero `evm-service` respondió correctamente a una petición que estaba mal.
+  - **C) Propagar el 400.** Le diría al cliente que su petición es inválida, y no lo es.
+- **Recomendación de Claude:** A, porque es un error del sistema y no de quien llama, y el log permite diagnosticarlo.
+- **Decisión del candidato (2026-12-16):** «Apruebo el diseño completo y tus recomendaciones de D-018 a D-022 (opción A en todas).»
+
+## D-022 — Cliente HTTP de `projects-service` hacia `evm-service` (2026-12-16)
+
+- **Contexto:** la llamada de `projects-service` a `evm-service` es REST (D-002), necesita un timeout y debe poder simularse en los tests.
+- **Opciones:**
+  - **A) `fetch` nativo de Node con `AbortSignal.timeout`,** dentro de un proveedor `EvmClient` inyectable. No agrega dependencias. Los tests de `projects-service` reemplazan ese proveedor, y el propio cliente se prueba contra un servidor HTTP local real, con lo que se cubren el timeout, los 5xx y el 400.
+  - **B) `@nestjs/axios` (HttpModule).** Es la forma idiomática de Nest, pero agrega axios y RxJS en la llamada, sin ninguna ventaja para un único endpoint.
+- **Recomendación de Claude:** A, con un timeout de 3000 ms configurable con `EVM_SERVICE_TIMEOUT_MS` y sin reintentos, porque el cálculo es instantáneo y una falla real no se arregla reintentando.
+- **Decisión del candidato (2026-12-16):** «Apruebo el diseño completo y tus recomendaciones de D-018 a D-022 (opción A en todas).»
+
+## D-023 — Segunda copia de las clases de respuesta de Swagger en projects-service (2026-12-16)
+
+- **Contexto:** `evm-service` documenta su respuesta con clases de Swagger (`EvmCalculationResultDto` y sus clases anidadas). `projects-service` necesitará las mismas clases para documentar `GET /projects/:projectId/indicators` (D-018). D-015 decidió que `packages/contracts` no lleve decoradores, así que esas clases no pueden vivir ahí.
+- **Opciones:**
+  - **A) Una segunda copia en `projects-service`.** CLAUDE.md permite repetir un bloque hasta dos veces antes de abstraerlo.
+  - **B) Un paquete compartido con decoradores de Swagger.** Contradice D-015 y agrega `@nestjs/swagger` como dependencia de un paquete que hoy no tiene ninguna.
+  - **C) Documentar el endpoint de indicadores sin el esquema detallado.** Va contra el requisito de esquemas de respuesta en OpenAPI.
+- **Recomendación de Claude:** A, porque es la segunda copia que CLAUDE.md permite y respeta D-015.
+- **Decisión del candidato (2026-12-16):** «Acepto la segunda copia de las clases de respuesta de Swagger en projects-service, con una condición: que implementen las interfaces de packages/contracts, como los DTOs, para que el compilador detecte si alguna copia se desvía del contrato.» «Si en algún momento apareciera una tercera copia, propónme abstraerla.»
