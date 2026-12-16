@@ -379,3 +379,13 @@ Cada entrada tiene el mismo formato: contexto, opciones con sus trade-offs, la r
   - **B) `@nestjs/axios` (HttpModule).** Es la forma idiomática de Nest, pero agrega axios y RxJS en la llamada, sin ninguna ventaja para un único endpoint.
 - **Recomendación de Claude:** A, con un timeout de 3000 ms configurable con `EVM_SERVICE_TIMEOUT_MS` y sin reintentos, porque el cálculo es instantáneo y una falla real no se arregla reintentando.
 - **Decisión del candidato (2026-12-16):** «Apruebo el diseño completo y tus recomendaciones de D-018 a D-022 (opción A en todas).»
+
+## D-023 — Segunda copia de las clases de respuesta de Swagger en projects-service (2026-12-16)
+
+- **Contexto:** `evm-service` documenta su respuesta con clases de Swagger (`EvmCalculationResultDto` y sus clases anidadas). `projects-service` necesitará las mismas clases para documentar `GET /projects/:projectId/indicators` (D-018). D-015 decidió que `packages/contracts` no lleve decoradores, así que esas clases no pueden vivir ahí.
+- **Opciones:**
+  - **A) Una segunda copia en `projects-service`.** CLAUDE.md permite repetir un bloque hasta dos veces antes de abstraerlo.
+  - **B) Un paquete compartido con decoradores de Swagger.** Contradice D-015 y agrega `@nestjs/swagger` como dependencia de un paquete que hoy no tiene ninguna.
+  - **C) Documentar el endpoint de indicadores sin el esquema detallado.** Va contra el requisito de esquemas de respuesta en OpenAPI.
+- **Recomendación de Claude:** A, porque es la segunda copia que CLAUDE.md permite y respeta D-015.
+- **Decisión del candidato (2026-12-16):** «Acepto la segunda copia de las clases de respuesta de Swagger en projects-service, con una condición: que implementen las interfaces de packages/contracts, como los DTOs, para que el compilador detecte si alguna copia se desvía del contrato.» «Si en algún momento apareciera una tercera copia, propónme abstraerla.»
