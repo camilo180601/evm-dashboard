@@ -77,6 +77,20 @@ El monorepo usa npm workspaces ([D-015](ai/decisions-log.md)). Los Dockerfiles d
 
 Contiene los tipos de la petición y la respuesta de `POST /evm/calculations`, y los enums de estado y de causa. No contiene lógica. Lo usan los dos servicios, así el contrato no se duplica ([D-001](ai/decisions-log.md)).
 
+## API pública de projects-service
+
+Todos los errores usan el formato estándar de NestJS `{ statusCode, message, error }` ([D-019](ai/decisions-log.md)). Un id que no es un ObjectId de 24 caracteres hexadecimales responde 400 con un mensaje que nombra el parámetro, no 404 ([D-020](ai/decisions-log.md)). Los campos desconocidos en el cuerpo responden 400.
+
+| Método y ruta | Éxito | Errores | Qué hace |
+|---|---|---|---|
+| `POST /projects` | 201 | 400 | Crea un proyecto sin actividades. `name` y `statusDate` (YYYY-MM-DD) son obligatorios; `description` es opcional. |
+| `GET /projects` | 200 | — | Lista los proyectos, el más reciente primero, con `activityCount` en lugar de las actividades y sin indicadores. |
+| `GET /projects/:projectId` | 200 | 400, 404 | Devuelve el proyecto con las entradas de sus actividades, sin indicadores. |
+| `PATCH /projects/:projectId` | 200 | 400, 404 | Cambia solo los campos enviados. `name` y `statusDate` se pueden omitir pero no enviar como `null`; `description: null` la borra. |
+| `DELETE /projects/:projectId` | 204 | 400, 404 | Borra el proyecto con sus actividades embebidas. |
+
+CORS acepta los orígenes de `CORS_ORIGINS`, separados por comas; por defecto, `http://localhost:8081`, el servidor web de Expo.
+
 ## Contrato entre servicios
 
 `POST /evm/calculations` (de `projects-service` a `evm-service`). Los nombres de campo son la propuesta inicial; la fuente de verdad será `packages/contracts`.
@@ -156,7 +170,7 @@ docker compose up --build
 
 | Servicio | Puerto en el host | Notas |
 |---|---|---|
-| `mongo` | 27017 | Se construye desde `docker/mongo/Dockerfile`: parte de la imagen oficial de mongo y copia `scripts/mongo-init.js` a `docker-entrypoint-initdb.d` ([D-014](ai/decisions-log.md)). En el primer arranque, con el volumen vacío, el script crea los índices y carga el caso de referencia ([D-011](ai/decisions-log.md)). |
+| `mongo` | 27017 | Se construye desde `docker/mongo/Dockerfile`: parte de la imagen oficial `mongo:8.0.40`, fijada en esa versión ([D-024](ai/decisions-log.md)), y copia `scripts/mongo-init.js` a `docker-entrypoint-initdb.d` ([D-014](ai/decisions-log.md)). En el primer arranque, con el volumen vacío, el script crea los índices y carga el caso de referencia ([D-011](ai/decisions-log.md)). |
 | `projects-service` | 3000 | OpenAPI en `http://localhost:3000/api-docs`. Usa `MONGODB_URI=mongodb://mongo:27017/evm` y `EVM_SERVICE_URL=http://evm-service:3001`. |
 | `evm-service` | 3001 | OpenAPI en `http://localhost:3001/api-docs`. |
 
