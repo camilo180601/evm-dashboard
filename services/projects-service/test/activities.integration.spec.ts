@@ -202,7 +202,7 @@ describe('Activities API', () => {
 
       expect(response.status).toBe(HttpStatus.BAD_REQUEST);
       expect((response.body as ErrorBody).message).toBe(
-        'projectId must be a 24-character hexadecimal id',
+        'El parámetro projectId debe ser un id hexadecimal de 24 caracteres',
       );
     });
   });
@@ -284,7 +284,7 @@ describe('Activities API', () => {
 
       expect(response.status).toBe(HttpStatus.BAD_REQUEST);
       expect((response.body as ErrorBody).message).toBe(
-        'activityId must be a 24-character hexadecimal id',
+        'El parámetro activityId debe ser un id hexadecimal de 24 caracteres',
       );
     });
   });
@@ -325,7 +325,7 @@ describe('Activities API', () => {
 
       expect(response.status).toBe(HttpStatus.BAD_REQUEST);
       expect((response.body as ErrorBody).message).toBe(
-        'activityId must be a 24-character hexadecimal id',
+        'El parámetro activityId debe ser un id hexadecimal de 24 caracteres',
       );
     });
   });

@@ -13,4 +13,6 @@ export const validationMessages = {
   dateFormat: (field: string) => `${field} debe tener el formato AAAA-MM-DD`,
   calendarDate: (field: string) => `${field} debe ser una fecha que exista en el calendario`,
   unknownField: (property: string) => `El campo ${property} no está permitido`,
+  malformedId: (parameter: string) =>
+    `El parámetro ${parameter} debe ser un id hexadecimal de 24 caracteres`,
 };

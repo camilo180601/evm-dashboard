@@ -5,6 +5,7 @@ import {
   type PipeTransform,
 } from '@nestjs/common';
 import { isObjectIdOrHexString } from 'mongoose';
+import { validationMessages } from './validation-messages';
 
 const DEFAULT_PARAMETER_NAME = 'id';
 
@@ -14,7 +15,7 @@ export class ParseObjectIdPipe implements PipeTransform<string, string> {
   transform(value: string, metadata: ArgumentMetadata): string {
     if (!isObjectIdOrHexString(value)) {
       const parameterName = metadata.data ?? DEFAULT_PARAMETER_NAME;
-      throw new BadRequestException(`${parameterName} must be a 24-character hexadecimal id`);
+      throw new BadRequestException(validationMessages.malformedId(parameterName));
     }
     return value;
   }

@@ -186,7 +186,7 @@ describe('Projects API', () => {
       expect(response.status).toBe(HttpStatus.BAD_REQUEST);
       expect(response.body).toEqual({
         statusCode: HttpStatus.BAD_REQUEST,
-        message: 'projectId must be a 24-character hexadecimal id',
+        message: 'El parámetro projectId debe ser un id hexadecimal de 24 caracteres',
         error: 'Bad Request',
       });
     });
@@ -270,7 +270,7 @@ describe('Projects API', () => {
 
       expect(response.status).toBe(HttpStatus.BAD_REQUEST);
       expect((response.body as ErrorBody).message).toBe(
-        'projectId must be a 24-character hexadecimal id',
+        'El parámetro projectId debe ser un id hexadecimal de 24 caracteres',
       );
     });
   });
@@ -299,7 +299,7 @@ describe('Projects API', () => {
 
       expect(response.status).toBe(HttpStatus.BAD_REQUEST);
       expect((response.body as ErrorBody).message).toBe(
-        'projectId must be a 24-character hexadecimal id',
+        'El parámetro projectId debe ser un id hexadecimal de 24 caracteres',
       );
     });
   });
