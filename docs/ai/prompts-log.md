@@ -715,3 +715,23 @@ Ya recuperé las 2 líneas en AI_PROCESS.md y reemplacé la sección 1 completa,
 De aquí en adelante, nunca reviertas ni sobrescribas en disco un archivo que yo haya editado. Si necesitas separar mis cambios en commits distintos, usa git add -p.
 </pasted_content id="6d3c">
 ~~~~
+
+---
+
+**16/12/2026, 10:48:13 p. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/AI_PROCESS.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+Ya pegué y guardé la nueva sección 1. Súbela en un commit aparte y verifica que en todo AI_PROCESS.md no queden corchetes de plantilla fuera de los prompts citados.
+
+Si todo está bien: revisé el PR #18. Haz merge a main con merge commit, crea el tag v1.0.0, haz el back-merge a develop, borra la rama release y muéstrame git log --graph --oneline --all.
+~~~~
+
+---
+
+**16/12/2026, 11:04:21 p. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/AI_PROCESS.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+Ya resolví los 3 corchetes y guardé AI_PROCESS.md. Sigue con el cierre: súbelos en un commit aparte, vuelve a copiar los prompts del registro, repite lint y las pruebas, haz merge del PR #18 a main con merge commit, crea el tag v1.0.0, haz el back-merge a develop, borra la rama release y muéstrame git log --graph --oneline --all.
+~~~~
