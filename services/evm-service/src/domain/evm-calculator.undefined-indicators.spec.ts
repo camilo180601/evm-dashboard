@@ -15,13 +15,20 @@ interface UndefinedIndexCase {
   status: CostPerformanceStatus | SchedulePerformanceStatus;
   reason: UndefinedIndicatorReason | null;
   label: string;
+  reasonLabel: string | null;
 }
 
 interface UndefinedForecastCase {
   situation: string;
   calculate: () => Forecast;
   reason: UndefinedIndicatorReason;
+  reasonLabel: string;
 }
+
+const NO_ACTUAL_COST_LABEL = 'Sin costo real (AC = 0)';
+const NO_PLANNED_VALUE_LABEL = 'Sin valor planificado (PV = 0)';
+const NO_EARNED_VALUE_LABEL = 'Sin valor ganado frente al costo (CPI = 0)';
+const NO_ACTIVITIES_LABEL = 'El proyecto no tiene actividades';
 
 const STARTED_AHEAD_OF_PLAN = buildActivity({
   plannedPercent: 0,
@@ -36,6 +43,14 @@ const NOTHING_PLANNED_NOTHING_DONE = buildActivity({
 const WORK_WITHOUT_RECORDED_COST = buildActivity({ actualPercent: 50, actualCost: 0 });
 const NOT_STARTED_WITHOUT_COST = buildActivity({ actualPercent: 0, actualCost: 0 });
 const COST_WITHOUT_PROGRESS = buildActivity({ actualPercent: 0, actualCost: 500 });
+/** AC 0.004 is shown as 0,00 (D-033). */
+const COST_SHOWN_AS_ZERO = buildActivity({ actualPercent: 50, actualCost: 0.004 });
+/** EV 1 (0.1 % of 1000) / AC 500 = CPI 0.002, shown as 0,00 (D-033). */
+const CPI_SHOWN_AS_ZERO = buildActivity({ actualPercent: 0.1, actualCost: 500 });
+/** EV 5 (0.5 % of 1000) / AC 500 = CPI 0.01, the smallest CPI that is not shown as 0,00. */
+const SMALLEST_CPI_SHOWN = buildActivity({ actualPercent: 0.5, actualCost: 500 });
+/** PV 0.001 (0.0001 % of 1000) is shown as 0,00, while EV is 500 (D-033). */
+const PLAN_SHOWN_AS_ZERO = buildActivity({ plannedPercent: 0.0001, actualPercent: 50 });
 
 const UNDEFINED_INDEX_CASES: UndefinedIndexCase[] = [
   {
@@ -45,6 +60,7 @@ const UNDEFINED_INDEX_CASES: UndefinedIndexCase[] = [
     status: SchedulePerformanceStatus.AHEAD,
     reason: UndefinedIndicatorReason.NO_PLANNED_VALUE,
     label: 'Adelantado',
+    reasonLabel: NO_PLANNED_VALUE_LABEL,
   },
   {
     situation: 'SPI when PV = 0 and EV = 0 (nothing planned, nothing done)',
@@ -54,6 +70,7 @@ const UNDEFINED_INDEX_CASES: UndefinedIndexCase[] = [
     status: SchedulePerformanceStatus.ON_SCHEDULE,
     reason: UndefinedIndicatorReason.NO_PLANNED_VALUE,
     label: 'A tiempo',
+    reasonLabel: NO_PLANNED_VALUE_LABEL,
   },
   {
     situation: 'SPI when PV = 0 and the SV rounds to 0 (EV 0.004)',
@@ -70,6 +87,7 @@ const UNDEFINED_INDEX_CASES: UndefinedIndexCase[] = [
     status: SchedulePerformanceStatus.ON_SCHEDULE,
     reason: UndefinedIndicatorReason.NO_PLANNED_VALUE,
     label: 'A tiempo',
+    reasonLabel: NO_PLANNED_VALUE_LABEL,
   },
   {
     situation: 'CPI when AC = 0 and EV > 0 (cost not recorded yet)',
@@ -78,6 +96,7 @@ const UNDEFINED_INDEX_CASES: UndefinedIndexCase[] = [
     status: CostPerformanceStatus.NOT_APPLICABLE,
     reason: UndefinedIndicatorReason.NO_ACTUAL_COST,
     label: 'No aplica',
+    reasonLabel: NO_ACTUAL_COST_LABEL,
   },
   {
     situation: 'CPI when AC = 0 and EV = 0 (activity not started)',
@@ -86,6 +105,7 @@ const UNDEFINED_INDEX_CASES: UndefinedIndexCase[] = [
     status: CostPerformanceStatus.NOT_APPLICABLE,
     reason: UndefinedIndicatorReason.NO_ACTUAL_COST,
     label: 'No aplica',
+    reasonLabel: NO_ACTUAL_COST_LABEL,
   },
   {
     situation: 'CPI when EV = 0 and AC > 0 (money spent, no progress)',
@@ -94,6 +114,7 @@ const UNDEFINED_INDEX_CASES: UndefinedIndexCase[] = [
     status: CostPerformanceStatus.OVER_BUDGET,
     reason: null,
     label: 'Sobre presupuesto',
+    reasonLabel: null,
   },
   {
     situation: 'Project CPI when no activity has recorded cost',
@@ -106,6 +127,7 @@ const UNDEFINED_INDEX_CASES: UndefinedIndexCase[] = [
     status: CostPerformanceStatus.NOT_APPLICABLE,
     reason: UndefinedIndicatorReason.NO_ACTUAL_COST,
     label: 'No aplica',
+    reasonLabel: NO_ACTUAL_COST_LABEL,
   },
   {
     situation: 'Project SPI when nothing was planned but work was done',
@@ -114,6 +136,7 @@ const UNDEFINED_INDEX_CASES: UndefinedIndexCase[] = [
     status: SchedulePerformanceStatus.AHEAD,
     reason: UndefinedIndicatorReason.NO_PLANNED_VALUE,
     label: 'Adelantado',
+    reasonLabel: NO_PLANNED_VALUE_LABEL,
   },
   {
     situation: 'Project CPI without activities',
@@ -122,6 +145,7 @@ const UNDEFINED_INDEX_CASES: UndefinedIndexCase[] = [
     status: CostPerformanceStatus.NOT_APPLICABLE,
     reason: UndefinedIndicatorReason.NO_ACTIVITIES,
     label: 'No aplica',
+    reasonLabel: NO_ACTIVITIES_LABEL,
   },
   {
     situation: 'Project SPI without activities (NO_ACTIVITIES takes precedence over the SV rule)',
@@ -130,6 +154,34 @@ const UNDEFINED_INDEX_CASES: UndefinedIndexCase[] = [
     status: SchedulePerformanceStatus.NOT_APPLICABLE,
     reason: UndefinedIndicatorReason.NO_ACTIVITIES,
     label: 'No aplica',
+    reasonLabel: NO_ACTIVITIES_LABEL,
+  },
+  {
+    situation: 'CPI when AC is shown as 0 (AC 0.004): the same rule as AC = 0 (D-033)',
+    calculate: () => calculateActivityIndicators(COST_SHOWN_AS_ZERO).costPerformanceIndex,
+    value: null,
+    status: CostPerformanceStatus.NOT_APPLICABLE,
+    reason: UndefinedIndicatorReason.NO_ACTUAL_COST,
+    label: 'No aplica',
+    reasonLabel: NO_ACTUAL_COST_LABEL,
+  },
+  {
+    situation: 'CPI 0.002 (EV 1 / AC 500), shown as 0',
+    calculate: () => calculateActivityIndicators(CPI_SHOWN_AS_ZERO).costPerformanceIndex,
+    value: 0,
+    status: CostPerformanceStatus.OVER_BUDGET,
+    reason: null,
+    label: 'Sobre presupuesto',
+    reasonLabel: null,
+  },
+  {
+    situation: 'SPI when PV is shown as 0 (PV 0.001, EV 500): the rule of PV = 0 (D-033)',
+    calculate: () => calculateActivityIndicators(PLAN_SHOWN_AS_ZERO).schedulePerformanceIndex,
+    value: null,
+    status: SchedulePerformanceStatus.AHEAD,
+    reason: UndefinedIndicatorReason.NO_PLANNED_VALUE,
+    label: 'Adelantado',
+    reasonLabel: NO_PLANNED_VALUE_LABEL,
   },
 ];
 
@@ -138,38 +190,62 @@ const UNDEFINED_FORECAST_CASES: UndefinedForecastCase[] = [
     situation: 'EAC when CPI = 0 (EV = 0 and AC > 0)',
     calculate: () => calculateActivityIndicators(COST_WITHOUT_PROGRESS).estimateAtCompletion,
     reason: UndefinedIndicatorReason.NO_EARNED_VALUE,
+    reasonLabel: NO_EARNED_VALUE_LABEL,
   },
   {
     situation: 'VAC when CPI = 0 (EV = 0 and AC > 0)',
     calculate: () => calculateActivityIndicators(COST_WITHOUT_PROGRESS).varianceAtCompletion,
     reason: UndefinedIndicatorReason.NO_EARNED_VALUE,
+    reasonLabel: NO_EARNED_VALUE_LABEL,
   },
   {
     situation: 'EAC when CPI is undefined (AC = 0)',
     calculate: () => calculateActivityIndicators(WORK_WITHOUT_RECORDED_COST).estimateAtCompletion,
     reason: UndefinedIndicatorReason.NO_ACTUAL_COST,
+    reasonLabel: NO_ACTUAL_COST_LABEL,
   },
   {
     situation: 'VAC when CPI is undefined (AC = 0)',
     calculate: () => calculateActivityIndicators(WORK_WITHOUT_RECORDED_COST).varianceAtCompletion,
     reason: UndefinedIndicatorReason.NO_ACTUAL_COST,
+    reasonLabel: NO_ACTUAL_COST_LABEL,
   },
   {
     situation: 'Project EAC without activities',
     calculate: () => calculateProjectIndicators([]).estimateAtCompletion,
     reason: UndefinedIndicatorReason.NO_ACTIVITIES,
+    reasonLabel: NO_ACTIVITIES_LABEL,
   },
   {
     situation: 'Project VAC without activities',
     calculate: () => calculateProjectIndicators([]).varianceAtCompletion,
     reason: UndefinedIndicatorReason.NO_ACTIVITIES,
+    reasonLabel: NO_ACTIVITIES_LABEL,
+  },
+  {
+    situation: 'EAC when the CPI is shown as 0 (0.002), although EV > 0 (D-033)',
+    calculate: () => calculateActivityIndicators(CPI_SHOWN_AS_ZERO).estimateAtCompletion,
+    reason: UndefinedIndicatorReason.NO_EARNED_VALUE,
+    reasonLabel: NO_EARNED_VALUE_LABEL,
+  },
+  {
+    situation: 'VAC when the CPI is shown as 0 (0.002), although EV > 0 (D-033)',
+    calculate: () => calculateActivityIndicators(CPI_SHOWN_AS_ZERO).varianceAtCompletion,
+    reason: UndefinedIndicatorReason.NO_EARNED_VALUE,
+    reasonLabel: NO_EARNED_VALUE_LABEL,
+  },
+  {
+    situation: 'EAC when AC is shown as 0 (AC 0.004) (D-033)',
+    calculate: () => calculateActivityIndicators(COST_SHOWN_AS_ZERO).estimateAtCompletion,
+    reason: UndefinedIndicatorReason.NO_ACTUAL_COST,
+    reasonLabel: NO_ACTUAL_COST_LABEL,
   },
 ];
 
 describe('Undefined indicators (D-006, table in docs/architecture.md)', () => {
   describe.each(UNDEFINED_INDEX_CASES)(
     '$situation',
-    ({ calculate, value, status, reason, label }) => {
+    ({ calculate, value, status, reason, label, reasonLabel }) => {
       it(`has value ${String(value)}`, () => {
         expect(calculate().value).toBe(value);
       });
@@ -185,16 +261,47 @@ describe('Undefined indicators (D-006, table in docs/architecture.md)', () => {
       it(`is labeled "${label}"`, () => {
         expect(calculate().label).toBe(label);
       });
+
+      const shownReasonLabel = JSON.stringify(reasonLabel);
+
+      it(`explains its reason as ${shownReasonLabel}`, () => {
+        expect(calculate().reasonLabel).toBe(reasonLabel);
+      });
     },
   );
 
-  describe.each(UNDEFINED_FORECAST_CASES)('$situation', ({ calculate, reason }) => {
+  describe.each(UNDEFINED_FORECAST_CASES)('$situation', ({ calculate, reason, reasonLabel }) => {
     it('has value null', () => {
       expect(calculate().value).toBeNull();
     });
 
+    it('is labeled "No aplica"', () => {
+      expect(calculate().label).toBe('No aplica');
+    });
+
     it(`has reason ${reason}`, () => {
       expect(calculate().reason).toBe(reason);
+    });
+
+    it(`explains its reason as "${reasonLabel}"`, () => {
+      expect(calculate().reasonLabel).toBe(reasonLabel);
+    });
+  });
+
+  describe('EAC with the smallest CPI that is not shown as 0 (EV 5 / AC 500 = 0.01)', () => {
+    it('is defined: BAC 1000 / 0.01 = 100000, with no label nor reason', () => {
+      expect(calculateActivityIndicators(SMALLEST_CPI_SHOWN).estimateAtCompletion).toEqual({
+        value: 100000,
+        label: null,
+        reason: null,
+        reasonLabel: null,
+      });
+    });
+
+    it('gives VAC = 1000 − 100000 = −99000', () => {
+      expect(calculateActivityIndicators(SMALLEST_CPI_SHOWN).varianceAtCompletion.value).toBe(
+        -99000,
+      );
     });
   });
 

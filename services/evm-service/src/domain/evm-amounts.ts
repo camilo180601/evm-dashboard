@@ -52,3 +52,13 @@ export function costVariance({ earnedValue, actualCost }: EvmAmounts): number {
 export function scheduleVariance({ earnedValue, plannedValue }: EvmAmounts): number {
   return earnedValue - plannedValue;
 }
+
+/** CPI before rounding. Callers make sure AC is not 0. */
+export function costPerformanceRatio({ earnedValue, actualCost }: EvmAmounts): number {
+  return earnedValue / actualCost;
+}
+
+/** SPI before rounding. Callers make sure PV is not 0. */
+export function schedulePerformanceRatio({ earnedValue, plannedValue }: EvmAmounts): number {
+  return earnedValue / plannedValue;
+}

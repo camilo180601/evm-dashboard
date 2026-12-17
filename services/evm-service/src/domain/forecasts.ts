@@ -1,31 +1,39 @@
 import { type Forecast, UndefinedIndicatorReason } from '@evm-dashboard/contracts';
-import type { EvmAmounts } from './evm-amounts';
-import { roundMoney } from './rounding';
-import { isZero } from './target-comparison';
+import { costPerformanceRatio, type EvmAmounts } from './evm-amounts';
+import { NOT_APPLICABLE_LABEL, reasonLabel } from './interpretation-labels';
+import { indexRoundsToZero, moneyRoundsToZero, roundMoney } from './rounding';
 
 export interface Forecasts {
   estimateAtCompletion: Forecast;
   varianceAtCompletion: Forecast;
 }
 
-/** EAC needs a CPI that exists (AC > 0) and is not zero (EV > 0). */
-function forecastUndefinedReason({
-  earnedValue,
-  actualCost,
-}: EvmAmounts): UndefinedIndicatorReason | null {
-  if (isZero(actualCost)) {
+/**
+ * EAC needs a CPI that exists (AC > 0) and is not zero, both judged on what is shown: an AC or a
+ * CPI shown as 0,00 counts as 0 (D-006, D-033).
+ */
+function forecastUndefinedReason(amounts: EvmAmounts): UndefinedIndicatorReason | null {
+  if (moneyRoundsToZero(amounts.actualCost)) {
     return UndefinedIndicatorReason.NO_ACTUAL_COST;
   }
-  if (isZero(earnedValue)) {
+  if (indexRoundsToZero(costPerformanceRatio(amounts))) {
     return UndefinedIndicatorReason.NO_EARNED_VALUE;
   }
   return null;
 }
 
+function undefinedForecast(reason: UndefinedIndicatorReason): Forecast {
+  return { value: null, label: NOT_APPLICABLE_LABEL, reason, reasonLabel: reasonLabel(reason) };
+}
+
+function definedForecast(value: number): Forecast {
+  return { value: roundMoney(value), label: null, reason: null, reasonLabel: null };
+}
+
 export function undefinedForecasts(reason: UndefinedIndicatorReason): Forecasts {
   return {
-    estimateAtCompletion: { value: null, reason },
-    varianceAtCompletion: { value: null, reason },
+    estimateAtCompletion: undefinedForecast(reason),
+    varianceAtCompletion: undefinedForecast(reason),
   };
 }
 
@@ -35,13 +43,9 @@ export function calculateForecasts(amounts: EvmAmounts): Forecasts {
   if (reason !== null) {
     return undefinedForecasts(reason);
   }
-  const costPerformanceIndex = amounts.earnedValue / amounts.actualCost;
-  const estimateAtCompletion = amounts.budgetAtCompletion / costPerformanceIndex;
+  const estimateAtCompletion = amounts.budgetAtCompletion / costPerformanceRatio(amounts);
   return {
-    estimateAtCompletion: { value: roundMoney(estimateAtCompletion), reason: null },
-    varianceAtCompletion: {
-      value: roundMoney(amounts.budgetAtCompletion - estimateAtCompletion),
-      reason: null,
-    },
+    estimateAtCompletion: definedForecast(estimateAtCompletion),
+    varianceAtCompletion: definedForecast(amounts.budgetAtCompletion - estimateAtCompletion),
   };
 }

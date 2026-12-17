@@ -1,3 +1,5 @@
+import { isZero } from './target-comparison';
+
 export const MONEY_DECIMALS = 2;
 export const INDEX_DECIMALS = 2;
 
@@ -28,4 +30,16 @@ export function roundMoney(value: number): number {
 
 export function roundIndex(value: number): number {
   return roundToDecimals(value, INDEX_DECIMALS);
+}
+
+/**
+ * What is shown decides (D-008, D-033): an amount or index that is shown as 0 counts as 0 when
+ * deciding whether the indicators that depend on it are defined.
+ */
+export function moneyRoundsToZero(value: number): boolean {
+  return isZero(roundMoney(value));
+}
+
+export function indexRoundsToZero(value: number): boolean {
+  return isZero(roundIndex(value));
 }

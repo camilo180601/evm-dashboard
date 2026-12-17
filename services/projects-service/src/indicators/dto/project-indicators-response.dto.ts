@@ -24,11 +24,18 @@ const REASON_PROPERTY = {
   description: 'Why the value is null; null when the value is defined',
 };
 
+const REASON_LABEL_PROPERTY = {
+  type: String,
+  nullable: true,
+  description: 'The reason in Spanish, for the project leader; null when the value is defined',
+  example: null,
+};
+
 export class CostPerformanceIndexDto implements PerformanceIndex<CostPerformanceStatus> {
   @ApiProperty({
     type: Number,
     nullable: true,
-    description: 'CPI = EV / AC, rounded to 2 decimals. null when AC = 0.',
+    description: 'CPI = EV / AC, rounded to 2 decimals. null when AC rounds to 0 (D-033).',
     example: 1.25,
   })
   value!: number | null;
@@ -49,13 +56,16 @@ export class CostPerformanceIndexDto implements PerformanceIndex<CostPerformance
 
   @ApiProperty(REASON_PROPERTY)
   reason!: UndefinedIndicatorReason | null;
+
+  @ApiProperty(REASON_LABEL_PROPERTY)
+  reasonLabel!: string | null;
 }
 
 export class SchedulePerformanceIndexDto implements PerformanceIndex<SchedulePerformanceStatus> {
   @ApiProperty({
     type: Number,
     nullable: true,
-    description: 'SPI = EV / PV, rounded to 2 decimals. null when PV = 0.',
+    description: 'SPI = EV / PV, rounded to 2 decimals. null when PV rounds to 0 (D-033).',
     example: 1.2,
   })
   value!: number | null;
@@ -64,7 +74,7 @@ export class SchedulePerformanceIndexDto implements PerformanceIndex<SchedulePer
     enum: SchedulePerformanceStatus,
     enumName: 'SchedulePerformanceStatus',
     description:
-      'Decided on the rounded value. When PV = 0 it follows the sign of SV, so a null SPI can be AHEAD.',
+      'Decided on the rounded value. When PV rounds to 0 it follows the sign of SV, so a null SPI can be AHEAD.',
   })
   status!: SchedulePerformanceStatus;
 
@@ -73,19 +83,33 @@ export class SchedulePerformanceIndexDto implements PerformanceIndex<SchedulePer
 
   @ApiProperty(REASON_PROPERTY)
   reason!: UndefinedIndicatorReason | null;
+
+  @ApiProperty(REASON_LABEL_PROPERTY)
+  reasonLabel!: string | null;
 }
 
 export class ForecastDto implements Forecast {
   @ApiProperty({
     type: Number,
     nullable: true,
-    description: 'Rounded to 2 decimals',
+    description: 'Rounded to 2 decimals. null when it cannot be calculated (D-006).',
     example: 8000,
   })
   value!: number | null;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: '"No aplica" when the value is null; null when it is defined',
+    example: null,
+  })
+  label!: string | null;
+
   @ApiProperty(REASON_PROPERTY)
   reason!: UndefinedIndicatorReason | null;
+
+  @ApiProperty(REASON_LABEL_PROPERTY)
+  reasonLabel!: string | null;
 }
 
 export class EvmIndicatorsDto implements EvmIndicators {

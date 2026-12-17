@@ -21,14 +21,21 @@ export interface PerformanceIndex<
 > {
   value: number | null;
   status: TStatus;
+  /** Interpretation of the status for the project leader, in Spanish (D-008). */
   label: string;
   reason: UndefinedIndicatorReason | null;
+  /** The reason in Spanish, for the project leader; null when the value is defined (D-034). */
+  reasonLabel: string | null;
 }
 
 /** EAC or VAC. */
 export interface Forecast {
   value: number | null;
+  /** "No aplica" when the value is null; null when it is defined (D-034). */
+  label: string | null;
   reason: UndefinedIndicatorReason | null;
+  /** The reason in Spanish, for the project leader; null when the value is defined (D-034). */
+  reasonLabel: string | null;
 }
 
 export interface EvmIndicators {
