@@ -4,14 +4,19 @@
 > **Verificación:** Claude reprodujo todos los valores de este documento ejecutando el cálculo en Node el 2026-12-15. No hay verificación manual del candidato.
 > **Verificación cruzada:** el candidato comparó estos resultados con un cálculo independiente que hizo en otra sesión de Claude (chat). Esa sesión no tenía acceso a este repositorio y trabajó solo con las entradas del caso. Todos los valores coinciden, incluidas las dos formas de consolidar el EAC del proyecto.
 
+> **Actualización (2026-12-16):** Claude actualizó el documento con las decisiones ya tomadas (D-006 a D-009, D-033 a D-035): los valores redondeados que devuelve el API, sus etiquetas y el método de consolidación elegido. Los cálculos no cambiaron.
+
 Este caso es la fuente de verdad para los tests y la demo. Tiene un proyecto con tres actividades: una va bien, otra va atrasada y otra tiene sobrecosto.
+
+Como datos, vive en `packages/reference-case`, la única copia que usan las pruebas de los dos servicios y de la app ([D-035](../ai/decisions-log.md)). `scripts/mongo-init.js` mantiene su propia copia para la demo, porque corre en mongosh y no puede importar ese paquete.
 
 ## Convenciones de este documento
 
 - Los porcentajes de entrada se escriben de 0 a 100. En las fórmulas se usan como fracción (50 % = 0.50).
 - El separador decimal es el punto, para que los valores se puedan copiar directamente a los tests.
-- Los valores son exactos. Si un valor no es exacto, se muestra con 6 decimales y el signo ≈. La regla de redondeo para persistencia y presentación está pendiente (ver [OQ-6](../ai/open-questions.md)).
-- La etiqueta del estado "índice exactamente igual a 1" está pendiente (ver [OQ-5](../ai/open-questions.md)).
+- Los valores son exactos. Si un valor no es exacto, se muestra con 6 decimales y el signo ≈.
+- El API redondea a 2 decimales una sola vez, al final del cálculo ([D-007](../ai/decisions-log.md)). Los valores que devuelve están en [Lo que devuelve el API](#lo-que-devuelve-el-api).
+- Las etiquetas de CPI y SPI son las que devuelve el API, y el estado se decide sobre el valor ya redondeado ([D-008](../ai/decisions-log.md)).
 
 ## Entradas
 
@@ -81,14 +86,29 @@ PV, EV, AC y BAC se suman. Las variaciones y los índices se calculan sobre esas
 
 Control de consistencia: CV y SV son restas, así que también se pueden sumar. ΣCV = 1200 + 0 − 5000 = −3800 y ΣSV = 1000 − 2000 + 0 = −1000. Ambos coinciden con la tabla.
 
+## Lo que devuelve el API
+
+Los valores de las tres actividades ya son exactos con 2 decimales, así que el API los devuelve tal como están arriba. En el consolidado, cuatro valores se redondean ([D-007](../ai/decisions-log.md)):
+
+| Indicador | Valor exacto | Valor del API |
+|---|---|---|
+| CPI | ≈ 0.884146 | 0.88 |
+| SPI | ≈ 0.966667 | 0.97 |
+| EAC | ≈ 67862.068966 | 67862.07 |
+| VAC | ≈ −7862.068966 | −7862.07 |
+
+El EAC se calcula con el CPI sin redondear y después se redondea: 60000 / 0.88 daría 68181.82, un valor distinto.
+
 ## Interpretación de CPI y SPI
 
-| Ámbito | CPI | Costo | SPI | Cronograma |
+Las etiquetas son las que devuelve el API (`label`), con el estado entre paréntesis.
+
+| Ámbito | CPI del API | Costo | SPI del API | Cronograma |
 |---|---|---|---|---|
-| Diseño | 1.25 | Bajo presupuesto | 1.2 | Adelantada |
-| Desarrollo | 1 | Exactamente en presupuesto (etiqueta pendiente, OQ-5) | 0.8 | Atrasada |
-| Pruebas | 0.75 | Sobre presupuesto | 1 | Exactamente a tiempo (etiqueta pendiente, OQ-5) |
-| Proyecto | ≈ 0.884146 | Sobre presupuesto | ≈ 0.966667 | Atrasado |
+| Diseño | 1.25 | Bajo presupuesto (`UNDER_BUDGET`) | 1.2 | Adelantado (`AHEAD`) |
+| Desarrollo | 1 | En presupuesto (`ON_BUDGET`) | 0.8 | Atrasado (`BEHIND`) |
+| Pruebas | 0.75 | Sobre presupuesto (`OVER_BUDGET`) | 1 | A tiempo (`ON_SCHEDULE`) |
+| Proyecto | 0.88 | Sobre presupuesto (`OVER_BUDGET`) | 0.97 | Atrasado (`BEHIND`) |
 
 Lectura en el dominio:
 
@@ -97,7 +117,7 @@ Lectura en el dominio:
 - **Pruebas** va al día, pero cada peso gastado rinde 0.75 de trabajo. Es un problema de costo puro: si nada cambia, terminará 10000 por encima del presupuesto.
 - **El proyecto** en conjunto va sobre presupuesto y atrasado. El sobrecosto de Pruebas pesa más que el ahorro de Diseño porque Pruebas es la actividad con mayor BAC y mayor AC.
 
-Si se adopta una banda de tolerancia, la etiqueta del proyecto cambia. Por ejemplo, con 0.95–1.05 como "en línea", el SPI del proyecto (0.9667) pasaría de "atrasado" a "en línea". La etiqueta depende de lo que se decida en OQ-5.
+No hay banda de tolerancia explícita. Como el estado se decide sobre el valor redondeado, solo existe una banda implícita de ±0.005 ([D-008](../ai/decisions-log.md)): un índice entre 0.995 y 1.005 se muestra como 1.00 y se lee "En presupuesto" o "A tiempo". El SPI del proyecto (0.97) queda fuera de esa banda y se lee "Atrasado".
 
 ## Casos borde que cubre este caso
 
@@ -108,7 +128,7 @@ Si se adopta una banda de tolerancia, la etiqueta del proyecto cambia. Por ejemp
 
 Para la implementación: con estas entradas no aparecen errores de punto flotante en JavaScript. `0.6 * 10000`, `0.4 * 20000`, `8000 / 8000` y `15000 / 15000` dan valores exactos. Que el caso no los provoque no significa que no puedan ocurrir con otras entradas.
 
-Este caso **no cubre** AC = 0, PV = 0, EV = 0 con AC > 0, avance real 0 ni proyecto sin actividades. Esos casos necesitan sus propios tests cuando se decida su comportamiento ([OQ-4](../ai/open-questions.md)).
+Este caso **no cubre** AC = 0, PV = 0, EV = 0 con AC > 0, avance real 0 ni proyecto sin actividades. Su comportamiento se decidió en [D-006](../ai/decisions-log.md), y en [D-033](../ai/decisions-log.md) para los valores que se redondean a 0. Esos casos tienen sus propias pruebas, con valores calculados a mano, en `services/evm-service/src/domain/evm-calculator.undefined-indicators.spec.ts`.
 
 ## Dos formas de consolidar el EAC
 
@@ -136,4 +156,4 @@ A Diseño, la actividad más eficiente, le queda proporcionalmente menos trabajo
 
 Los dos métodos coinciden solo en dos situaciones: cuando todas las actividades tienen el mismo CPI, o cuando el trabajo restante de cada actividad es proporcional a su EV ya ganado.
 
-**Qué método usar está pendiente** ([OQ-3](../ai/open-questions.md)). El método 1 es la lectura literal del enunciado: aplica la misma fórmula sobre los valores consolidados y mantiene la relación EAC = BAC / CPI a nivel de proyecto. El método 2 conserva la información de cada actividad, y con él VAC del proyecto = ΣVAC. Claude no tiene certeza de que el PMI prescriba uno de los dos para la consolidación.
+**El API usa el método 1** ([D-009](../ai/decisions-log.md)): es la lectura literal del enunciado, porque aplica la misma fórmula sobre los valores consolidados y mantiene la relación EAC = BAC / CPI a nivel de proyecto. El método 2 conserva la información de cada actividad, y con él VAC del proyecto = ΣVAC. Claude no tiene certeza de que el PMI prescriba uno de los dos para la consolidación.
