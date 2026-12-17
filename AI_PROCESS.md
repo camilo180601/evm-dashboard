@@ -760,25 +760,86 @@ No abras el PR a main, no crees el tag ni hagas el back-merge: primero escribo m
 </pasted_content id="6d3c">
 ~~~~
 
+> Redacté estas secciones con ayuda de Claude en el chat, a partir de lo que pasó en el proceso, y las revisé y ajusté para que digan lo que yo pienso.
+
 ## 3. Cómo aprendí EVM
 
-> PENDIENTE — lo escribe el candidato
+No conocía el Valor Ganado. Antes de escribir código dediqué una sesión completa de Claude Code solo a aprender, con la instrucción explícita de no crear archivos. Le pedí que me explicara qué pregunta responde cada indicador, que me diera un caso de prueba solo con las entradas, que me dijera si el consolidado se promedia o se suma, qué significa cada caso borde en el dominio, qué supone la fórmula del EAC y qué ambigüedades tiene el enunciado. Los prompts exactos están en la sección 2.
+
+Lo que me quedó:
+
+- **La idea central es el EV.** Convierte el avance en dinero, al precio del presupuesto, y así se puede comparar con lo planeado (PV) y con lo gastado (AC). El ejemplo que me sirvió: pintar 10 apartamentos por 10 M. A hoy deberían ir 5, van 4 y se han pagado 6 M. El CPI da 0,67, es decir, cada peso gastado produce 67 centavos de trabajo, y a ese ritmo el proyecto costará 15 M.
+- **El consolidado se suma, no se promedia.** El CPI del proyecto es ΣEV / ΣAC. Con un contraejemplo vi que el promedio de los CPI daba 1,25 ("vamos bien") y las sumas daban 0,50 ("vamos mal"). El promedio le da el mismo peso a una actividad de 1.000 que a una de 100.000; la suma equivale a un promedio ponderado por lo gastado.
+- **Lo que se rompe en los casos borde son los cocientes.** CV y SV son restas y siempre están definidos. Los que se rompen son el CPI, el SPI y el EAC. Y un AC = 0 con avance no significa eficiencia infinita: lo más probable es que falten costos por registrar.
+- **El EAC = BAC / CPI tiene un supuesto.** Asume que todo lo que falta se hará con la eficiencia de hoy. Engaña si el sobrecosto fue algo puntual, como una licencia que se paga una sola vez.
+- **El SPI siempre termina en 1** al cerrar el proyecto, aunque se haya entregado tarde. Es una limitación conocida de EVM.
+
+**Cómo validé que entendí las fórmulas antes de implementarlas:** no calculé el caso de referencia a mano. Lo calculó Claude Code ejecutando el cálculo en Node, y lo contrasté con un cálculo independiente que hizo Claude en el chat, en otra sesión y a partir solo de las entradas. Coincidieron todos los valores. Además, antes de escribir código tuve que decidir cómo tratar cada caso borde (D-006 a D-009), y para decidir tuve que entender qué significa cada uno.
+
+[Si haces a mano el cálculo de una actividad antes de entregar, agrégalo aquí: qué calculaste y si coincidió.]
 
 ## 4. Dos decisiones en las que no seguí a la IA
 
-> PENDIENTE — lo escribe el candidato
+### D-013: no usar Jira
+
+Claude Code recomendó organizar las tareas en Jira desde el principio. Dio tres opciones: empezar ya, dejarlo para el final o usar GitHub Issues. Elegí no usarlo, que no era ninguna de las tres. Jira es un deseable, no un requisito, y con un día de trabajo preferí invertir ese tiempo en lo que más pesa en la evaluación: el código obligatorio, este documento y el video. Lo que perdí es la trazabilidad de las claves de Jira en las ramas. Lo compensa que cada funcionalidad tiene su propia rama y su PR con una descripción de qué cambia y por qué.
+
+### D-024: mongoose 8 en lugar de una opción experimental
+
+Con mongoose 9, las pruebas de integración no podían conectarse a la base de datos en memoria: su driver carga un módulo de Node de una forma que Jest no soporta. Claude Code recomendó pasarle ese módulo al driver con una opción de configuración marcada como `@experimental`, en la configuración de la app, que es la misma en producción y en pruebas. Lo contrasté con Claude en el chat, que propuso volver a mongoose 8. Elegí esa opción porque no quería meter en producción una opción experimental solo para que funcionara el runner de pruebas, y porque era el mismo criterio que ya había aplicado con NestJS en D-016. El costo es quedar una versión mayor por detrás. Verificamos que el driver de mongoose 8 soporta MongoDB 8, y las pruebas corren contra MongoDB 8.0.40, la misma versión de la imagen de Docker.
+
+También me aparté de la recomendación de Claude Code en D-011: elegí un script mongosh dentro de la imagen de MongoDB en lugar de `npm run seed`, porque el enunciado pide un script de inicialización de la base de datos y así corre solo con `docker compose up`.
 
 ## 5. Cómo verifiqué que los cálculos son correctos
 
-> PENDIENTE — lo escribe el candidato
+Verifiqué dos cosas por separado: que los números tienen sentido y que el código los produce.
+
+**Que los números tienen sentido.** El caso de referencia tiene una actividad en cada situación:
+
+| Actividad | CPI | SPI | Lectura |
+|---|---|---|---|
+| Diseño | 1,25 | 1,20 | Hizo el 60 % gastando el 48 % de su presupuesto: rinde más y va adelantada. |
+| Desarrollo | 1,00 | 0,80 | Gasta justo lo que avanza, pero avanzó menos de lo planeado. |
+| Pruebas | 0,75 | 1,00 | Va a tiempo, pero gastó más de lo que vale lo hecho. |
+| Proyecto | 0,88 | 0,97 | Sobre presupuesto y un poco atrasado. |
+
+El consolidado es coherente por dentro:
+- **CV y SV:** el CV es −3.800 y el SV es −1.000. Los dos signos coinciden con CPI < 1 y SPI < 1, que es lo que garantiza consolidar con sumas.
+- **EAC y VAC:** el EAC (67.862,07) supera al BAC (60.000), como debe pasar con un CPI menor que 1. El VAC de −7.862,07 es lo que el proyecto se pasaría del presupuesto si sigue igual.
+- **Las dos formas del EAC:** calcularlo con ΣBAC / CPI da 67.862,07, y sumar los EAC de cada actividad da 68.000. Entendí por qué difieren y elegí la primera (D-009), porque la suma de los EAC queda indefinida en cuanto una sola actividad tiene AC = 0.
+
+Los resultados los calculó Claude Code en Node, y Claude en el chat los calculó por separado a partir de las mismas entradas. Coincidieron en todos los valores.
+
+**Que el código los produce:**
+- **Pruebas unitarias:** usan exactamente esos valores. Cada prueba verifica un valor concreto, y cada caso borde verifica por separado el valor, el estado y la causa. La capa de dominio tiene 100 % de cobertura.
+- **Punto flotante:** una prueba comprueba que un CPI de 1,0000000000000002 se reporta como 1,00 "En presupuesto" y no como "Bajo presupuesto".
+- **Integración:** las pruebas del endpoint de indicadores usan el caso de referencia.
+- **Servicios reales:** con MongoDB real, la app mostró CPI 0,88, SPI 0,97 y EAC 67.862,07. Al detener el servicio de cálculo, los indicadores respondieron 503 y el CRUD siguió funcionando. Al editar una actividad y volver a calcular, el resultado (CPI 0,86, EAC 69.931,03) cuadró con D-009.
+- **Docker de punta a punta:** los indicadores del proyecto sembrado coincidieron campo por campo con los del caso de referencia.
+
+[Agrega lo que revisaste tú mismo, por ejemplo: "abrí la app en el navegador y confirmé los valores y el aviso del 503". Si no lo hiciste, aclara que esas pruebas las ejecutó Claude Code y que tú revisaste sus resultados.]
 
 ## 6. Una decisión de arquitectura propia
 
-> PENDIENTE — lo escribe el candidato
+Para ser honesto: no tomé ninguna decisión de arquitectura sin consultar a una IA. La que más hice mía es un criterio que apliqué dos veces: **priorizar un stack estable y coherente sobre las versiones más nuevas.**
+
+- **D-016:** NestJS 12 se publica solo como ESM y Jest no lo carga sin una opción experimental de Node. Le pedí una recomendación a Claude en el chat y elegí fijar NestJS 11, para que las pruebas no dependieran de nada experimental.
+- **D-024:** el mismo problema apareció con mongoose 9. Esta vez Claude Code recomendó la opción experimental, y apliqué el mismo criterio que en D-016.
+
+El resultado es un stack de la misma generación: NestJS 11, `@nestjs/mongoose` 11 y mongoose 8, con MongoDB 8.0.40 igual en las pruebas y en Docker, y sin opciones experimentales en ninguna parte. El costo es estar una versión mayor por detrás. Lo revisaría si Jest llega a soportar ESM sin opciones experimentales, o migrando las pruebas a Vitest, que es lo que NestJS 12 usa por defecto en los proyectos ESM.
+
+[Si D-036 (la barra lateral desde 1.250 px) o D-037 (el hook de pre-commit) los decidiste tú solo en Claude Code, sin consultar el chat, considera usar uno de esos aquí: sería más tuyo.]
 
 ## 7. Reflexión: qué haría diferente
 
-> PENDIENTE — lo escribe el candidato
+- **Calcularía a mano.** Claude Code me advirtió dos veces que sin una verificación propia esta sección quedaba débil, y tenía razón. Lo compensé contrastando dos IAs, pero dos modelos de la misma familia pueden equivocarse de la misma forma. Si lo repitiera, calcularía a mano al menos una actividad y el consolidado antes de escribir código.
+- **Opinaría antes de leer la recomendación.** Usar Claude en el chat para revisar las propuestas de Claude Code me ayudó a encontrar opciones que faltaban (D-016, D-024) y errores. Pero muchas decisiones terminaron siendo elegir la opción recomendada. La próxima vez escribiría mi postura antes de leer la recomendación, para que la decisión sea realmente mía.
+- **Los controles automáticos atrapan los errores de la IA.** En el PR #8, Claude Code hizo el merge sin el ajuste que pedí, porque encadenó los comandos de forma que siguieron aunque el commit había fallado. El hook de mensajes de commit fue el que rechazó ese commit, y el registro permitió reconstruir lo que pasó. La lección: los hooks, las pruebas y el umbral de cobertura son lo que protege el proyecto, no la confianza en la IA.
+- **Hay que leer bien lo que la IA recomienda.** Casi registro D-008 como una decisión en la que no seguí a la IA, cuando su recomendación era la misma que la mía. Claude Code lo notó y quedó aclarado en el log.
+- **Probaría antes en un entorno limpio.** Al construir las imágenes de Docker aparecieron dependencias no declaradas que en local funcionaban de casualidad.
+- **Cortaría antes los subcasos de dominio.** Pasé buena parte de la madrugada decidiendo subcasos de casos borde. Algunos valieron la pena, como "lo que se ve manda" (D-008 y el punto 8 de la revisión); otros eran marginales para un día de trabajo.
+- **Deuda conocida:** no hay una prueba que ejecute los dos servicios reales juntos (las pruebas de `projects-service` usan un servidor que simula al servicio de cálculo) ni un pipeline de CI/CD con Vault. Sería lo primero que haría con más tiempo.
+- **Lo que sí repetiría:** aprender el dominio antes de programar, usar un caso de referencia como fuente de verdad de las pruebas, hacer TDD en el dominio y registrar cada decisión con mis propias palabras.
 
 ## Anexo: resumen del registro de decisiones
 
