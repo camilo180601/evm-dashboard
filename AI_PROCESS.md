@@ -797,7 +797,18 @@ Lo que me quedó:
 
 **Cómo validé que entendí las fórmulas antes de implementarlas:** no calculé el caso de referencia a mano. Lo calculó Claude Code ejecutando el cálculo en Node, y lo contrasté con un cálculo independiente que hizo Claude en el chat, en otra sesión y a partir solo de las entradas. Coincidieron todos los valores. Además, antes de escribir código tuve que decidir cómo tratar cada caso borde (D-006 a D-009), y para decidir tuve que entender qué significa cada uno.
 
-[Si haces a mano el cálculo de una actividad antes de entregar, agrégalo aquí: qué calculaste y si coincidió.]
+| Indicador | Cálculo | Resultado |
+|---|---|---|
+| PV | 0,50 × 10.000 | 5.000 |
+| EV | 0,60 × 10.000 | 6.000 |
+| CV | 6.000 − 4.800 | 1.200 |
+| SV | 6.000 − 5.000 | 1.000 |
+| CPI | 6.000 / 4.800 | 1,25 |
+| SPI | 6.000 / 5.000 | 1,20 |
+| EAC | 10.000 / 1,25 | 8.000 |
+| VAC | 10.000 − 8.000 | 2.000 |
+
+Los ocho valores coincidieron con los del caso de referencia. La lectura también tiene sentido: Diseño hizo el 60 % del trabajo gastando el 48 % de su presupuesto, así que cada peso rinde 1,25 y va adelantada.
 
 ## 4. Dos decisiones en las que no seguí a la IA
 
@@ -838,7 +849,7 @@ Los resultados los calculó Claude Code en Node, y Claude en el chat los calcul�
 - **Servicios reales:** con MongoDB real, la app mostró CPI 0,88, SPI 0,97 y EAC 67.862,07. Al detener el servicio de cálculo, los indicadores respondieron 503 y el CRUD siguió funcionando. Al editar una actividad y volver a calcular, el resultado (CPI 0,86, EAC 69.931,03) cuadró con D-009.
 - **Docker de punta a punta:** los indicadores del proyecto sembrado coincidieron campo por campo con los del caso de referencia.
 
-[Agrega lo que revisaste tú mismo, por ejemplo: "abrí la app en el navegador y confirmé los valores y el aviso del 503". Si no lo hiciste, aclara que esas pruebas las ejecutó Claude Code y que tú revisaste sus resultados.]
+Estas pruebas en ejecución las hizo Claude Code. Yo revisé sus resultados en la descripción de cada PR antes de aprobar el merge.
 
 ## 6. Una decisión de arquitectura propia
 
@@ -848,8 +859,6 @@ Para ser honesto: no tomé ninguna decisión de arquitectura sin consultar a una
 - **D-024:** el mismo problema apareció con mongoose 9. Esta vez Claude Code recomendó la opción experimental, y apliqué el mismo criterio que en D-016.
 
 El resultado es un stack de la misma generación: NestJS 11, `@nestjs/mongoose` 11 y mongoose 8, con MongoDB 8.0.40 igual en las pruebas y en Docker, y sin opciones experimentales en ninguna parte. El costo es estar una versión mayor por detrás. Lo revisaría si Jest llega a soportar ESM sin opciones experimentales, o migrando las pruebas a Vitest, que es lo que NestJS 12 usa por defecto en los proyectos ESM.
-
-[Si D-036 (la barra lateral desde 1.250 px) o D-037 (el hook de pre-commit) los decidiste tú solo en Claude Code, sin consultar el chat, considera usar uno de esos aquí: sería más tuyo.]
 
 ## 7. Reflexión: qué haría diferente
 
