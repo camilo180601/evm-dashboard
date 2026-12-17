@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Types, type Model } from 'mongoose';
+import { errorMessages } from '../common/error-messages';
 import type { ActivityResponseDto } from '../projects/dto/project-response.dto';
 import { toActivityResponse } from '../projects/project.mapper';
 import { projectNotFound } from '../projects/projects.service';
@@ -13,7 +14,7 @@ const AFTER_UPDATE = { returnDocument: 'after', runValidators: true } as const;
 const POSITIONAL_ACTIVITY_PATH = 'activities.$';
 
 function activityNotFound(projectId: string, activityId: string): NotFoundException {
-  return new NotFoundException(`Activity ${activityId} not found in project ${projectId}`);
+  return new NotFoundException(errorMessages.activityNotFound(projectId, activityId));
 }
 
 /** Sets only the fields sent, on the activity matched by the positional operator. */

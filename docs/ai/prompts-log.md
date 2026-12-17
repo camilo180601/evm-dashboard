@@ -518,3 +518,117 @@ Después del merge, crea feature/docker-setup desde develop:
 <ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/services/evm-service/src/evm/evm-calculation.service.ts in the IDE. This may or may not be related to the current task.</ide_opened_file>
 Revisé el PR #13. Merge. Después del merge no arranques ninguna rama nueva: lo siguiente es una revisión en una sesión aparte.
 ~~~~
+
+---
+
+**16/12/2026, 3:11:47 p. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/docs/ai/prompts-log.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+
+<pasted_content id="6d3c">
+Actúa como el evaluador técnico de Trycore. Revisa todo develop contra CLAUDE.md y docs/challenge.pdf y dame una lista priorizada de hallazgos, con archivo y línea:
+- Code smells: código comentado, variables o imports sin usar, números o strings mágicos, funciones con más de una responsabilidad, lógica repetida más de dos veces y código inalcanzable.
+- Lógica de negocio fuera de su capa, sobre todo en controladores o en la app.
+- Tests débiles: los que solo verifican que algo retorna, casos borde sin cubrir y endpoints sin test de integración.
+- Huecos en OpenAPI: endpoints sin descripción, sin esquemas o sin códigos de error.
+- Coherencia entre docs/ai/decisions-log.md, docs/architecture.md y el código: decisiones que el código no cumple o documentación desactualizada.
+- Requisitos del enunciado que falten, incluidos los entregables (README, script de base de datos y AI_PROCESS.md).
+
+Ya conozco dos problemas; inclúyelos en la lista:
+1. En pantallas medianas (de 1.280 a 1.440 px, como una laptop o un iPad), la tabla de actividades corta las columnas CPI y SPI.
+2. El 503 de GET /projects/:id/indicators responde en inglés, en contra de D-031.
+
+No corrijas nada todavía: yo elijo qué se arregla. Cuando elija, agrupa los arreglos en ramas feature/* por área (app, backend y documentación), cada una con su PR, y usa el mismo protocolo de revisión.
+</pasted_content id="6d3c">
+~~~~
+
+---
+
+**16/12/2026, 3:13:37 p. m.**
+
+~~~~text
+<task-notification>
+<task-id>b2s8c37jt</task-id>
+<tool-use-id>toolu_01MYvMigC1BETaeuhfpy4Yb2</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-macbook-Documents-Proyectos-testTrycore/c1656d45-87c7-4d55-b965-7a4f01a34ee9/tasks/b2s8c37jt.output</output-file>
+<status>completed</status>
+<summary>Background command "Run lint and tests with coverage in background" completed (exit code 0)</summary>
+</task-notification>
+~~~~
+
+---
+
+**16/12/2026, 3:21:54 p. m.**
+
+~~~~text
+<pasted_content id="6d3c">
+Arregla todos los hallazgos excepto la prueba con los dos servicios reales del punto 10 y el CI/CD del 19. Esos dos los dejo como deuda conocida y los voy a explicar en la reflexión de AI_PROCESS.md. AI_PROCESS.md (punto 1), el README (punto 6) y el release (punto 5) van al final, en release/1.0.0, como estaba planeado.
+
+Mis decisiones en los puntos abiertos:
+- Punto 3, la tabla: dos vistas con pestañas. "Indicadores", que se ve por defecto, con nombre, PV, EV, AC, CV, SV, CPI, SPI, EAC y VAC. "Datos", con nombre, BAC, % planificado, % real y AC. Las dos tienen las acciones de editar y eliminar y anchos flexibles. Así se ven los ocho indicadores que pide el enunciado y la tabla cabe desde 900 px, lo que resuelve el punto 2. En el teléfono, cada tarjeta muestra los ocho indicadores en una grilla compacta.
+- Punto 8: aplico el mismo principio de D-008, lo que se ve manda. Si un índice o monto redondeado da 0, se trata como 0 para decidir si los indicadores que dependen de él están definidos. Con CPI redondeado en 0,00, EAC y VAC no aplican; con PV redondeado en 0,00, el SPI sigue la regla de PV = 0.
+- Punto 9: los textos de interpretación vienen del API, como pide D-008. Agrega una etiqueta en español para cada causa y para EAC y VAC cuando no tienen valor, y la app solo los muestra.
+- Punto 10: no hago la prueba con los dos servicios juntos, pero sí quita la duplicación de los datos del caso de referencia en los fixtures de los tests, dejándolos en un solo lugar compartido. mongo-init.js mantiene su copia porque corre en mongosh; documenta por qué.
+
+Ramas, en este orden y con el mismo protocolo de revisión:
+1. Rama de backend: puntos 4, 8, 9 (backend), 10 (fixtures), 11 (decoradores), 14, 17 y los detalles de backend del 18.
+2. Rama de app: puntos 2, 3, 9 (app), 11 (celdas), 13, 16 y los detalles de la app del 18.
+3. Rama de documentación: puntos 7 y 15.
+4. Una rama pequeña para el punto 12: hook de pre-commit con lint y formato.
+
+Registra en decisions-log.md mis decisiones de los puntos 3, 8, 9 y 10 con mis palabras textuales.
+</pasted_content id="6d3c">
+~~~~
+
+---
+
+**16/12/2026, 7:22:22 p. m.**
+
+~~~~text
+<task-notification>
+<task-id>b8s1oeb3z</task-id>
+<tool-use-id>toolu_01W93jFAsD4RsPerCwqxRKQN</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-macbook-Documents-Proyectos-testTrycore/c1656d45-87c7-4d55-b965-7a4f01a34ee9/tasks/b8s1oeb3z.output</output-file>
+<status>completed</status>
+<summary>Background command "Rerun lint and list changed files" completed (exit code 0)</summary>
+</task-notification>
+~~~~
+
+---
+
+**16/12/2026, 8:38:27 p. m.**
+
+~~~~text
+<task-notification>
+<task-id>b6sjdt9j2</task-id>
+<tool-use-id>toolu_019fAWUJ4dDg5rvC3mjcEFCw</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-macbook-Documents-Proyectos-testTrycore/c1656d45-87c7-4d55-b965-7a4f01a34ee9/tasks/b6sjdt9j2.output</output-file>
+<status>completed</status>
+<summary>Background command "Reproduce the image's npm ci step in a scratch copy" completed (exit code 0)</summary>
+</task-notification>
+~~~~
+
+---
+
+**16/12/2026, 9:29:05 p. m.**
+
+~~~~text
+<task-notification>
+<task-id>bbg5gdmtz</task-id>
+<tool-use-id>toolu_01SLbw7JJndrT9Swg1LXBxHj</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-macbook-Documents-Proyectos-testTrycore/c1656d45-87c7-4d55-b965-7a4f01a34ee9/tasks/bbg5gdmtz.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait and read the npm ci output" completed (exit code 0)</summary>
+</task-notification>
+~~~~
+
+---
+
+**16/12/2026, 9:54:15 p. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/docs/ai/prompts-log.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+Revisé el PR #14. Merge.
+~~~~

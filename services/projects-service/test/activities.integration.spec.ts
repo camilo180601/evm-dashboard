@@ -1,4 +1,10 @@
 import type { ValidationErrorResponse } from '@evm-dashboard/contracts';
+import {
+  DESIGN as DESIGN_ACTIVITY,
+  DEVELOPMENT as DEVELOPMENT_ACTIVITY,
+  REFERENCE_PROJECT,
+  toCreateActivityRequest,
+} from '@evm-dashboard/reference-case';
 import { HttpStatus } from '@nestjs/common';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import request from 'supertest';
@@ -11,21 +17,9 @@ import { createTestApp, type TestApp } from './support/create-test-app';
 
 type ErrorBody = ValidationErrorResponse;
 
-/** Inputs of the "Diseño" activity of the reference case (docs/evm/reference-case.md). */
-const DESIGN = {
-  name: 'Diseño',
-  budgetAtCompletion: 10000,
-  plannedPercent: 50,
-  actualPercent: 60,
-  actualCost: 4800,
-};
-const DEVELOPMENT = {
-  name: 'Desarrollo',
-  budgetAtCompletion: 20000,
-  plannedPercent: 50,
-  actualPercent: 40,
-  actualCost: 8000,
-};
+/** Bodies of POST /projects/:projectId/activities for two activities of the reference case. */
+const DESIGN = toCreateActivityRequest(DESIGN_ACTIVITY);
+const DEVELOPMENT = toCreateActivityRequest(DEVELOPMENT_ACTIVITY);
 const UNKNOWN_ID = '6760f0c2a1b2c3d4e5f60718';
 const MALFORMED_ID = 'not-an-id';
 const OBJECT_ID = /^[0-9a-f]{24}$/;
@@ -55,7 +49,7 @@ describe('Activities API', () => {
     await testApp.clearDatabase();
     const response = await api()
       .post('/projects')
-      .send({ name: 'Portal de clientes', statusDate: '2026-12-15' });
+      .send({ name: REFERENCE_PROJECT.name, statusDate: REFERENCE_PROJECT.statusDate });
     projectId = (response.body as ProjectResponseDto).id;
   });
 
@@ -192,7 +186,7 @@ describe('Activities API', () => {
       expect(response.status).toBe(HttpStatus.NOT_FOUND);
       expect(response.body).toEqual({
         statusCode: HttpStatus.NOT_FOUND,
-        message: `Project ${UNKNOWN_ID} not found`,
+        message: `No existe un proyecto con el id ${UNKNOWN_ID}`,
         error: 'Not Found',
       });
     });
@@ -217,6 +211,16 @@ describe('Activities API', () => {
 
       expect(response.status).toBe(HttpStatus.OK);
       expect(response.body).toEqual({ ...design, actualPercent: 80, actualCost: 7000 });
+    });
+
+    it('responds 200 with the activity unchanged when the body is empty', async () => {
+      const design = await addActivity(DESIGN);
+
+      const response = await api().patch(`${activitiesPath()}/${design.id}`).send({});
+
+      expect(response.status).toBe(HttpStatus.OK);
+      expect(response.body).toEqual(design);
+      expect((await storedProject()).activities).toEqual([design]);
     });
 
     it('changes only the activity addressed and persists the change', async () => {
@@ -262,7 +266,7 @@ describe('Activities API', () => {
 
       expect(response.status).toBe(HttpStatus.NOT_FOUND);
       expect((response.body as ErrorBody).message).toBe(
-        `Activity ${UNKNOWN_ID} not found in project ${projectId}`,
+        `El proyecto ${projectId} no tiene una actividad con el id ${UNKNOWN_ID}`,
       );
     });
 
@@ -274,7 +278,9 @@ describe('Activities API', () => {
         .send({ actualCost: 1 });
 
       expect(response.status).toBe(HttpStatus.NOT_FOUND);
-      expect((response.body as ErrorBody).message).toBe(`Project ${UNKNOWN_ID} not found`);
+      expect((response.body as ErrorBody).message).toBe(
+        `No existe un proyecto con el id ${UNKNOWN_ID}`,
+      );
     });
 
     it('responds 400 naming the parameter when the activity id is malformed', async () => {
@@ -309,7 +315,7 @@ describe('Activities API', () => {
 
       expect(response.status).toBe(HttpStatus.NOT_FOUND);
       expect((response.body as ErrorBody).message).toBe(
-        `Activity ${design.id} not found in project ${projectId}`,
+        `El proyecto ${projectId} no tiene una actividad con el id ${design.id}`,
       );
     });
 
@@ -317,7 +323,9 @@ describe('Activities API', () => {
       const response = await api().delete(`${activitiesPath(UNKNOWN_ID)}/${UNKNOWN_ID}`);
 
       expect(response.status).toBe(HttpStatus.NOT_FOUND);
-      expect((response.body as ErrorBody).message).toBe(`Project ${UNKNOWN_ID} not found`);
+      expect((response.body as ErrorBody).message).toBe(
+        `No existe un proyecto con el id ${UNKNOWN_ID}`,
+      );
     });
 
     it('responds 400 naming the parameter when the activity id is malformed', async () => {
@@ -342,9 +350,14 @@ describe('Activities API', () => {
         '201',
         '400',
         '404',
+        '500',
       ]);
-      expect(documentedResponses(activityPath, 'patch')).toEqual(['200', '400', '404']);
-      expect(documentedResponses(activityPath, 'delete')).toEqual(['204', '400', '404']);
+      expect(documentedResponses(activityPath, 'patch')).toEqual(['200', '400', '404', '500']);
+      expect(documentedResponses(activityPath, 'delete')).toEqual(['204', '400', '404', '500']);
+      expect(paths[activityPath]?.delete?.parameters).toEqual([
+        expect.objectContaining({ name: 'projectId', in: 'path', required: true }),
+        expect.objectContaining({ name: 'activityId', in: 'path', required: true }),
+      ]);
     });
   });
 });

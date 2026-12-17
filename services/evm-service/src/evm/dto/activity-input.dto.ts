@@ -2,6 +2,7 @@ import type { ActivityInput } from '@evm-dashboard/contracts';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsNumber, IsPositive, IsString, Max, Min } from 'class-validator';
 
+const BUDGET_AT_COMPLETION_EXCLUSIVE_MINIMUM = 0;
 const MIN_PERCENT = 0;
 const MAX_PERCENT = 100;
 const MIN_ACTUAL_COST = 0;
@@ -25,7 +26,7 @@ export class ActivityInputDto implements ActivityInput {
   @ApiProperty({
     description: 'Budget at completion (BAC). Must be greater than 0.',
     exclusiveMinimum: true,
-    minimum: 0,
+    minimum: BUDGET_AT_COMPLETION_EXCLUSIVE_MINIMUM,
     example: 10000,
   })
   @IsNumber(FINITE_NUMBER)

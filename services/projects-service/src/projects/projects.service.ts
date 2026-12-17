@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
+import { errorMessages } from '../common/error-messages';
 import type { CreateProjectDto } from './dto/create-project.dto';
 import type { ProjectResponseDto, ProjectSummaryDto } from './dto/project-response.dto';
 import type { UpdateProjectDto } from './dto/update-project.dto';
@@ -10,7 +11,7 @@ import { Project, type ProjectDocument } from './schemas/project.schema';
 const NEWEST_FIRST = { createdAt: 'desc', _id: 'desc' } as const;
 
 export function projectNotFound(projectId: string): NotFoundException {
-  return new NotFoundException(`Project ${projectId} not found`);
+  return new NotFoundException(errorMessages.projectNotFound(projectId));
 }
 
 @Injectable()

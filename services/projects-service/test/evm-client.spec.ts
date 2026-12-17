@@ -1,19 +1,17 @@
 import { InternalServerErrorException, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  DESIGN,
+  DESIGN_INDICATORS,
+  EMPTY_PROJECT_INDICATORS,
+  REFERENCE_PROJECT_INDICATORS,
+} from '@evm-dashboard/reference-case';
 import { EvmClient } from '../src/evm-client/evm-client';
-import { EMPTY_PROJECT_INDICATORS, REFERENCE_PROJECT_INDICATORS } from './fixtures/reference-case';
-import { EvmServiceStub, referenceCaseResult, sendJson } from './support/evm-service-stub';
+import { EvmServiceStub, sendJson } from './support/evm-service-stub';
 
 const TIMEOUT_MS = 200;
-const DESIGN_INPUT = {
-  id: 'design',
-  name: 'Diseño',
-  budgetAtCompletion: 10000,
-  plannedPercent: 50,
-  actualPercent: 60,
-  actualCost: 4800,
-};
 const UNAVAILABLE_MESSAGE =
-  'EVM indicators are temporarily unavailable because evm-service did not respond. Try again in a few moments.';
+  'Los indicadores no están disponibles porque el servicio de cálculo no respondió. Intenta de nuevo en unos momentos.';
+const NOT_CALCULATED_MESSAGE = 'No se pudieron calcular los indicadores por un error interno.';
 
 describe('EvmClient against a local HTTP server', () => {
   const stub = new EvmServiceStub();
@@ -40,13 +38,15 @@ describe('EvmClient against a local HTTP server', () => {
   });
 
   it('posts the activities as JSON to /evm/calculations and returns the result', async () => {
-    const result = await client.calculate({ activities: [DESIGN_INPUT] });
+    const result = await client.calculate({ activities: [DESIGN] });
 
     expect(stub.requests).toEqual([
-      { method: 'POST', url: '/evm/calculations', body: { activities: [DESIGN_INPUT] } },
+      { method: 'POST', url: '/evm/calculations', body: { activities: [DESIGN] } },
     ]);
-    expect(result).toEqual(referenceCaseResult({ activities: [DESIGN_INPUT] }));
-    expect(result.project).toEqual(REFERENCE_PROJECT_INDICATORS);
+    expect(result).toEqual({
+      activities: [{ id: DESIGN.id, ...DESIGN_INDICATORS }],
+      project: REFERENCE_PROJECT_INDICATORS,
+    });
   });
 
   it('sends an empty list for a project without activities', async () => {
@@ -59,7 +59,7 @@ describe('EvmClient against a local HTTP server', () => {
   it.each([500, 502, 503])('throws 503 when evm-service answers %i', async (status) => {
     stub.respondWith((_request, response) => sendJson(response, status, { message: 'down' }));
 
-    await expect(client.calculate({ activities: [DESIGN_INPUT] })).rejects.toThrow(
+    await expect(client.calculate({ activities: [DESIGN] })).rejects.toThrow(
       new ServiceUnavailableException(UNAVAILABLE_MESSAGE),
     );
   });
@@ -69,7 +69,7 @@ describe('EvmClient against a local HTTP server', () => {
       response.socket?.destroy();
     });
 
-    await expect(client.calculate({ activities: [DESIGN_INPUT] })).rejects.toThrow(
+    await expect(client.calculate({ activities: [DESIGN] })).rejects.toThrow(
       ServiceUnavailableException,
     );
   });
@@ -77,7 +77,7 @@ describe('EvmClient against a local HTTP server', () => {
   it('throws 503 when evm-service does not answer within the timeout', async () => {
     stub.respondWith(() => undefined);
 
-    await expect(client.calculate({ activities: [DESIGN_INPUT] })).rejects.toThrow(
+    await expect(client.calculate({ activities: [DESIGN] })).rejects.toThrow(
       ServiceUnavailableException,
     );
   });
@@ -88,7 +88,7 @@ describe('EvmClient against a local HTTP server', () => {
       response.write('{"activities":');
     });
 
-    await expect(client.calculate({ activities: [DESIGN_INPUT] })).rejects.toThrow(
+    await expect(client.calculate({ activities: [DESIGN] })).rejects.toThrow(
       ServiceUnavailableException,
     );
   });
@@ -113,12 +113,26 @@ describe('EvmClient against a local HTTP server', () => {
         sendJson(response, status, { message: ['activities.0.name should not be empty'] }),
       );
 
-      await expect(client.calculate({ activities: [DESIGN_INPUT] })).rejects.toThrow(
-        new InternalServerErrorException('EVM indicators could not be calculated'),
+      await expect(client.calculate({ activities: [DESIGN] })).rejects.toThrow(
+        new InternalServerErrorException(NOT_CALCULATED_MESSAGE),
       );
       expect(loggedErrors).toHaveBeenCalledWith(
         `evm-service answered ${status} instead of 200: {"message":["activities.0.name should not be empty"]}`,
       );
     },
   );
+
+  it('throws 500 and logs the body when evm-service answers 200 with a body that is not JSON (D-021)', async () => {
+    stub.respondWith((_request, response) => {
+      response.writeHead(200, { 'Content-Type': 'text/plain' });
+      response.end('not json');
+    });
+
+    await expect(client.calculate({ activities: [DESIGN] })).rejects.toThrow(
+      new InternalServerErrorException(NOT_CALCULATED_MESSAGE),
+    );
+    expect(loggedErrors).toHaveBeenCalledWith(
+      'evm-service answered 200 with a body that is not JSON: not json',
+    );
+  });
 });

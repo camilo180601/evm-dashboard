@@ -5,7 +5,7 @@ export class ActivityResponseDto implements ActivityInput {
   @ApiProperty({ description: 'Activity id', example: '6760f0c2a1b2c3d4e5f60719' })
   id!: string;
 
-  @ApiProperty({ example: 'Diseño' })
+  @ApiProperty({ description: 'Activity name', example: 'Diseño' })
   name!: string;
 
   @ApiProperty({ description: 'Budget at completion (BAC)', example: 10000 })
@@ -25,10 +25,15 @@ export class ProjectResponseDto implements ProjectResponse {
   @ApiProperty({ description: 'Project id', example: '6760f0c2a1b2c3d4e5f60718' })
   id!: string;
 
-  @ApiProperty({ example: 'Portal de clientes' })
+  @ApiProperty({ description: 'Project name', example: 'Portal de clientes' })
   name!: string;
 
-  @ApiProperty({ type: String, nullable: true, example: 'Rediseño del portal de autogestión' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Free-text description, null when the project has none',
+    example: 'Rediseño del portal de autogestión',
+  })
   description!: string | null;
 
   @ApiProperty({
@@ -41,10 +46,18 @@ export class ProjectResponseDto implements ProjectResponse {
   @ApiProperty({ type: [ActivityResponseDto], description: 'Activity inputs, without indicators' })
   activities!: ActivityResponseDto[];
 
-  @ApiProperty({ format: 'date-time', example: '2026-12-16T15:04:05.000Z' })
+  @ApiProperty({
+    description: 'When the project was created (UTC)',
+    format: 'date-time',
+    example: '2026-12-16T15:04:05.000Z',
+  })
   createdAt!: string;
 
-  @ApiProperty({ format: 'date-time', example: '2026-12-16T15:04:05.000Z' })
+  @ApiProperty({
+    description: 'When the project or one of its activities last changed (UTC)',
+    format: 'date-time',
+    example: '2026-12-16T15:04:05.000Z',
+  })
   updatedAt!: string;
 }
 

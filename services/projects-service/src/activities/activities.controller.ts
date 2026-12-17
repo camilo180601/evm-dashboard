@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiCreatedResponse,
@@ -6,26 +6,29 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
+import { ApiMalformedIdResponse, ApiUnexpectedErrorResponse } from '../common/api-error-responses';
 import { ErrorResponseDto, ValidationErrorResponseDto } from '../common/error-response.dto';
-import { ParseObjectIdPipe } from '../common/parse-object-id.pipe';
+import {
+  ACTIVITY_ID_PARAM,
+  ActivityIdParam,
+  ApiActivityIdParam,
+  ApiProjectIdParam,
+  PROJECT_ID_PARAM,
+  ProjectIdParam,
+} from '../common/route-params';
 import { ActivityResponseDto } from '../projects/dto/project-response.dto';
-import { PROJECT_ID_DESCRIPTION, PROJECT_ID_PARAM } from '../projects/projects.controller';
 import { ActivitiesService } from './activities.service';
 import { CreateActivityDto } from './dto/create-activity.dto';
 import { UpdateActivityDto } from './dto/update-activity.dto';
 
-const ACTIVITY_ID_PARAM = 'activityId';
-const ACTIVITY_ID_DESCRIPTION = 'Activity id (24-character hexadecimal ObjectId)';
-const INVALID_ACTIVITY_DESCRIPTION =
-  'Invalid or unknown body field (D-005), or malformed projectId or activityId.';
 const ACTIVITY_NOT_FOUND_DESCRIPTION =
   'No project with that id, or no activity with that id in it.';
 
 @ApiTags('Activities')
-@ApiParam({ name: PROJECT_ID_PARAM, description: PROJECT_ID_DESCRIPTION })
+@ApiProjectIdParam()
+@ApiUnexpectedErrorResponse()
 @Controller(`projects/:${PROJECT_ID_PARAM}/activities`)
 export class ActivitiesController {
   constructor(private readonly activitiesService: ActivitiesService) {}
@@ -44,7 +47,7 @@ export class ActivitiesController {
   })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'No project with that id.' })
   create(
-    @Param(PROJECT_ID_PARAM, ParseObjectIdPipe) projectId: string,
+    @ProjectIdParam() projectId: string,
     @Body() activity: CreateActivityDto,
   ): Promise<ActivityResponseDto> {
     return this.activitiesService.create(projectId, activity);
@@ -55,16 +58,16 @@ export class ActivitiesController {
     summary: 'Update an activity',
     description: 'Changes only the fields sent, with the same rules as when creating it.',
   })
-  @ApiParam({ name: ACTIVITY_ID_PARAM, description: ACTIVITY_ID_DESCRIPTION })
+  @ApiActivityIdParam()
   @ApiOkResponse({ type: ActivityResponseDto, description: 'The updated activity.' })
   @ApiBadRequestResponse({
     type: ValidationErrorResponseDto,
-    description: INVALID_ACTIVITY_DESCRIPTION,
+    description: 'Invalid or unknown body field (D-005), or malformed projectId or activityId.',
   })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: ACTIVITY_NOT_FOUND_DESCRIPTION })
   update(
-    @Param(PROJECT_ID_PARAM, ParseObjectIdPipe) projectId: string,
-    @Param(ACTIVITY_ID_PARAM, ParseObjectIdPipe) activityId: string,
+    @ProjectIdParam() projectId: string,
+    @ActivityIdParam() activityId: string,
     @Body() changes: UpdateActivityDto,
   ): Promise<ActivityResponseDto> {
     return this.activitiesService.update(projectId, activityId, changes);
@@ -76,16 +79,13 @@ export class ActivitiesController {
     summary: 'Delete an activity',
     description: 'Removes the activity from its project.',
   })
-  @ApiParam({ name: ACTIVITY_ID_PARAM, description: ACTIVITY_ID_DESCRIPTION })
+  @ApiActivityIdParam()
   @ApiNoContentResponse({ description: 'Activity deleted.' })
-  @ApiBadRequestResponse({
-    type: ValidationErrorResponseDto,
-    description: 'Malformed projectId or activityId.',
-  })
+  @ApiMalformedIdResponse('Malformed projectId or activityId.')
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: ACTIVITY_NOT_FOUND_DESCRIPTION })
   remove(
-    @Param(PROJECT_ID_PARAM, ParseObjectIdPipe) projectId: string,
-    @Param(ACTIVITY_ID_PARAM, ParseObjectIdPipe) activityId: string,
+    @ProjectIdParam() projectId: string,
+    @ActivityIdParam() activityId: string,
   ): Promise<void> {
     return this.activitiesService.remove(projectId, activityId);
   }

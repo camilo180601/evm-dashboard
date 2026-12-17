@@ -6,26 +6,30 @@ import type {
   ProjectResponseDto,
 } from '../src/projects/dto/project-response.dto';
 import {
+  DESIGN_INDICATORS,
+  DEVELOPMENT_INDICATORS,
   EMPTY_PROJECT_INDICATORS,
   REFERENCE_ACTIVITIES,
-  REFERENCE_INDICATORS_BY_NAME,
+  REFERENCE_PROJECT,
   REFERENCE_PROJECT_INDICATORS,
-} from './fixtures/reference-case';
+  TESTING_INDICATORS,
+  toCreateActivityRequest,
+} from '@evm-dashboard/reference-case';
 import { createTestApp, type TestApp } from './support/create-test-app';
 import { EvmServiceStub, referenceCaseResult, sendJson } from './support/evm-service-stub';
 
-const STATUS_DATE = '2026-12-15';
+const STATUS_DATE = REFERENCE_PROJECT.statusDate;
 const TIMEOUT_MS = '200';
 const UNKNOWN_PROJECT_ID = '6760f0c2a1b2c3d4e5f60718';
 const UNAVAILABLE_BODY = {
   statusCode: HttpStatus.SERVICE_UNAVAILABLE,
   message:
-    'EVM indicators are temporarily unavailable because evm-service did not respond. Try again in a few moments.',
+    'Los indicadores no están disponibles porque el servicio de cálculo no respondió. Intenta de nuevo en unos momentos.',
   error: 'Service Unavailable',
 };
 const INTERNAL_ERROR_BODY = {
   statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
-  message: 'EVM indicators could not be calculated',
+  message: 'No se pudieron calcular los indicadores por un error interno.',
   error: 'Internal Server Error',
 };
 
@@ -40,14 +44,16 @@ describe('GET /projects/:projectId/indicators', () => {
   async function createProject(): Promise<void> {
     const response = await api()
       .post('/projects')
-      .send({ name: 'Portal de clientes', statusDate: STATUS_DATE });
+      .send({ name: REFERENCE_PROJECT.name, statusDate: STATUS_DATE });
     projectId = (response.body as ProjectResponseDto).id;
   }
 
   async function addReferenceActivities(): Promise<ActivityResponseDto[]> {
     const created: ActivityResponseDto[] = [];
     for (const activity of REFERENCE_ACTIVITIES) {
-      const response = await api().post(`/projects/${projectId}/activities`).send(activity);
+      const response = await api()
+        .post(`/projects/${projectId}/activities`)
+        .send(toCreateActivityRequest(activity));
       created.push(response.body as ActivityResponseDto);
     }
     return created;
@@ -87,9 +93,9 @@ describe('GET /projects/:projectId/indicators', () => {
       projectId,
       statusDate: STATUS_DATE,
       activities: [
-        { ...design, indicators: REFERENCE_INDICATORS_BY_NAME['Diseño'] },
-        { ...development, indicators: REFERENCE_INDICATORS_BY_NAME['Desarrollo'] },
-        { ...testing, indicators: REFERENCE_INDICATORS_BY_NAME['Pruebas'] },
+        { ...design, indicators: DESIGN_INDICATORS },
+        { ...development, indicators: DEVELOPMENT_INDICATORS },
+        { ...testing, indicators: TESTING_INDICATORS },
       ],
       project: REFERENCE_PROJECT_INDICATORS,
     });
@@ -134,7 +140,7 @@ describe('GET /projects/:projectId/indicators', () => {
     expect(response.status).toBe(HttpStatus.NOT_FOUND);
     expect(response.body).toEqual({
       statusCode: HttpStatus.NOT_FOUND,
-      message: `Project ${UNKNOWN_PROJECT_ID} not found`,
+      message: `No existe un proyecto con el id ${UNKNOWN_PROJECT_ID}`,
       error: 'Not Found',
     });
     expect(stub.requests).toEqual([]);

@@ -3,9 +3,9 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net';
 import {
   EMPTY_PROJECT_INDICATORS,
-  REFERENCE_INDICATORS_BY_NAME,
+  REFERENCE_CASE,
   REFERENCE_PROJECT_INDICATORS,
-} from '../fixtures/reference-case';
+} from '@evm-dashboard/reference-case';
 
 const LOOPBACK_HOST = '127.0.0.1';
 const OK_STATUS = 200;
@@ -24,11 +24,11 @@ export function sendJson(response: ServerResponse, status: number, body: unknown
 export function referenceCaseResult(request: EvmCalculationRequest): EvmCalculationResult {
   return {
     activities: request.activities.map(({ id, name }) => {
-      const indicators = REFERENCE_INDICATORS_BY_NAME[name];
-      if (indicators === undefined) {
+      const known = REFERENCE_CASE.find(({ activity }) => activity.name === name);
+      if (known === undefined) {
         throw new Error(`The stub only knows the reference case activities, not ${name}`);
       }
-      return { id, ...indicators };
+      return { id, ...known.indicators };
     }),
     project:
       request.activities.length === 0 ? EMPTY_PROJECT_INDICATORS : REFERENCE_PROJECT_INDICATORS,

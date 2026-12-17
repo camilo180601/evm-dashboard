@@ -4,9 +4,15 @@ import {
   SchedulePerformanceStatus,
   UndefinedIndicatorReason,
 } from '@evm-dashboard/contracts';
-import { type EvmAmounts, scheduleVariance } from './evm-amounts';
-import { roundIndex, roundMoney } from './rounding';
-import { compareWithTarget, isZero, TargetComparison } from './target-comparison';
+import {
+  costPerformanceRatio,
+  type EvmAmounts,
+  schedulePerformanceRatio,
+  scheduleVariance,
+} from './evm-amounts';
+import { COST_STATUS_LABELS, reasonLabel, SCHEDULE_STATUS_LABELS } from './interpretation-labels';
+import { moneyRoundsToZero, roundIndex, roundMoney } from './rounding';
+import { compareWithTarget, TargetComparison } from './target-comparison';
 
 type CostIndex = PerformanceIndex<CostPerformanceStatus>;
 type ScheduleIndex = PerformanceIndex<SchedulePerformanceStatus>;
@@ -28,26 +34,18 @@ const SCHEDULE_STATUS_BY_COMPARISON: Record<TargetComparison, SchedulePerformanc
   [TargetComparison.BELOW]: SchedulePerformanceStatus.BEHIND,
 };
 
-const COST_STATUS_LABELS: Record<CostPerformanceStatus, string> = {
-  [CostPerformanceStatus.UNDER_BUDGET]: 'Bajo presupuesto',
-  [CostPerformanceStatus.ON_BUDGET]: 'En presupuesto',
-  [CostPerformanceStatus.OVER_BUDGET]: 'Sobre presupuesto',
-  [CostPerformanceStatus.NOT_APPLICABLE]: 'No aplica',
-};
-
-const SCHEDULE_STATUS_LABELS: Record<SchedulePerformanceStatus, string> = {
-  [SchedulePerformanceStatus.AHEAD]: 'Adelantado',
-  [SchedulePerformanceStatus.ON_SCHEDULE]: 'A tiempo',
-  [SchedulePerformanceStatus.BEHIND]: 'Atrasado',
-  [SchedulePerformanceStatus.NOT_APPLICABLE]: 'No aplica',
-};
-
 function costIndex(
   value: number | null,
   status: CostPerformanceStatus,
   reason: UndefinedIndicatorReason | null,
 ): CostIndex {
-  return { value, status, label: COST_STATUS_LABELS[status], reason };
+  return {
+    value,
+    status,
+    label: COST_STATUS_LABELS[status],
+    reason,
+    reasonLabel: reasonLabel(reason),
+  };
 }
 
 function scheduleIndex(
@@ -55,15 +53,24 @@ function scheduleIndex(
   status: SchedulePerformanceStatus,
   reason: UndefinedIndicatorReason | null,
 ): ScheduleIndex {
-  return { value, status, label: SCHEDULE_STATUS_LABELS[status], reason };
+  return {
+    value,
+    status,
+    label: SCHEDULE_STATUS_LABELS[status],
+    reason,
+    reasonLabel: reasonLabel(reason),
+  };
 }
 
-/** CPI = EV / AC. With AC = 0 it is undefined and NOT_APPLICABLE: likely unrecorded cost (D-006). */
-export function calculateCostPerformanceIndex({ earnedValue, actualCost }: EvmAmounts): CostIndex {
-  if (isZero(actualCost)) {
+/**
+ * CPI = EV / AC. With an AC shown as 0 it is undefined and NOT_APPLICABLE: likely unrecorded cost
+ * (D-006, D-033).
+ */
+export function calculateCostPerformanceIndex(amounts: EvmAmounts): CostIndex {
+  if (moneyRoundsToZero(amounts.actualCost)) {
     return notApplicableCostIndex(UndefinedIndicatorReason.NO_ACTUAL_COST);
   }
-  const value = roundIndex(earnedValue / actualCost);
+  const value = roundIndex(costPerformanceRatio(amounts));
   return costIndex(
     value,
     COST_STATUS_BY_COMPARISON[compareWithTarget(value, INDEX_ON_TARGET)],
@@ -71,9 +78,12 @@ export function calculateCostPerformanceIndex({ earnedValue, actualCost }: EvmAm
   );
 }
 
-/** SPI = EV / PV. With PV = 0 it is undefined, but the status follows the rounded SV (D-006). */
+/**
+ * SPI = EV / PV. With a PV shown as 0 it is undefined, but the status follows the rounded SV
+ * (D-006, D-033).
+ */
 export function calculateSchedulePerformanceIndex(amounts: EvmAmounts): ScheduleIndex {
-  if (isZero(amounts.plannedValue)) {
+  if (moneyRoundsToZero(amounts.plannedValue)) {
     const variance = roundMoney(scheduleVariance(amounts));
     const comparison = compareWithTarget(variance, SCHEDULE_VARIANCE_ON_TARGET);
     return scheduleIndex(
@@ -82,7 +92,7 @@ export function calculateSchedulePerformanceIndex(amounts: EvmAmounts): Schedule
       UndefinedIndicatorReason.NO_PLANNED_VALUE,
     );
   }
-  const value = roundIndex(amounts.earnedValue / amounts.plannedValue);
+  const value = roundIndex(schedulePerformanceRatio(amounts));
   return scheduleIndex(
     value,
     SCHEDULE_STATUS_BY_COMPARISON[compareWithTarget(value, INDEX_ON_TARGET)],

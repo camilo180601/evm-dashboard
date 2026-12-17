@@ -1,6 +1,12 @@
 import type { EvmCalculationResult } from '@evm-dashboard/contracts';
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiInternalServerErrorResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ErrorResponseDto } from '../common/error-response.dto';
 import { EvmCalculationRequestDto } from './dto/evm-calculation-request.dto';
 import { EvmCalculationResultDto } from './dto/evm-calculation-result.dto';
@@ -25,6 +31,10 @@ export class EvmCalculationController {
     description:
       'Invalid input: BAC must be > 0, percentages between 0 and 100, AC ≥ 0, id and name not empty, ' +
       'and no unknown properties.',
+  })
+  @ApiInternalServerErrorResponse({
+    type: ErrorResponseDto,
+    description: 'Unexpected error while calculating. The detail goes to the log.',
   })
   calculate(@Body() request: EvmCalculationRequestDto): EvmCalculationResult {
     return this.evmCalculationService.calculate(request);
