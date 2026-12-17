@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react-native';
+import { discardChartTimers } from '../test-support/chart-timers';
 import { INDICATORS } from '../test-support/fixtures';
 import { EvmBarChart } from './EvmBarChart';
 
 describe('EvmBarChart', () => {
+  discardChartTimers();
+
   it('draws the chart with its legend and the name of each activity', async () => {
     await render(<EvmBarChart activities={INDICATORS.activities} />);
 
