@@ -4,11 +4,85 @@ Este documento sigue los puntos que pide el enunciado para `AI_PROCESS.md`. Las 
 
 ## 1. Herramientas de IA y por qué las elegí
 
-> PENDIENTE — lo escribe el candidato
+Para este proyecto usé **Claude Code** como entorno de desarrollo asistido por IA y **Claude Opus 5.5** como modelo.
+
+### Claude Code
+
+- **Trabaja sobre el repositorio completo, no sobre fragmentos sueltos.** Lee la estructura del proyecto, edita varios archivos en una misma tarea y ejecuta comandos (tests, linter, build) para comprobar que los cambios funcionan. No se limita a sugerir código que luego hay que copiar y probar a mano.
+- **Integración directa con git.** Crea ramas, hace commits con mensajes descriptivos y abre pull requests, así que el historial del proyecto quedó limpio y fácil de revisar.
+- **Contexto persistente con `CLAUDE.md`.** En ese archivo dejé las convenciones del proyecto: estructura, librerías, estilo y cómo correr los tests. Cada sesión arrancaba con las mismas reglas, y por eso el código se mantuvo consistente.
+- **Yo mantengo el control.** Pide permiso antes de ejecutar acciones, deja revisar cada diff y permite planificar el enfoque antes de tocar código. Las decisiones finales fueron mías.
+- **Extensible.** Los hooks permiten, por ejemplo, formatear o correr el linter después de cada edición. Además se conecta con herramientas externas por MCP.
+- **Funciona donde ya trabajo:** terminal, VS Code / JetBrains, app de escritorio o navegador.
+
+### Claude Opus 5.5
+
+- **Razonamiento para tareas complejas:** diseño de arquitectura, depuración de errores que cruzan varios módulos y refactors grandes. Ahí un modelo más pequeño suele perder el hilo.
+- **Buena relación costo/rendimiento:** rinde al nivel del modelo tope de Anthropic en la mayoría de tareas, cuesta bastante menos que la versión anterior y responde más rápido.
+- **Respuestas claras y concisas,** lo que facilita revisar sus explicaciones y sus cambios.
+- **Confiabilidad:** Anthropic reporta mejoras en veracidad y alineación. Eso importa cuando se delegan cambios sobre código real.
+
+### Por qué esta combinación
+
+Claude Code aporta la capacidad de actuar sobre el proyecto (leer, editar, ejecutar, verificar) y Opus 5.5 aporta el razonamiento. Juntos me permitieron pasar de "pedirle fragmentos de código a un chat" a completar tareas de principio a fin y verificadas, sin dejar de revisar cada cambio.
+
+### Cómo lo usé (y qué no delegué)
+
+- Yo definí [la arquitectura / los requisitos / el modelo de datos].
+- Claude Code se encargó de [p. ej. escribir los tests de X, implementar el endpoint Y, migrar Z].
+- Revisé cada diff antes de hacer commit y corregí [ejemplo concreto de algo que ajustaste].
+- [Opcional: alternativas que probaste, como Copilot o Cursor, y por qué te quedaste con esta.]
 
 ## 2. Prompts, textuales y en orden cronológico
 
-> PENDIENTE — prompts del chat de Claude
+### Prompts enviados a Claude en el chat (claude.ai)
+
+Usé Claude en el chat como asesor durante todo el ejercicio. Primero le pedí el kit de trabajo (`CLAUDE.md` y los prompts por fase). Después le pasaba las respuestas de Claude Code y él me proponía el siguiente prompt, que yo revisaba, ajustaba si hacía falta y pegaba en Claude Code. Esos prompts aparecen textualmente en la sección siguiente, porque el hook los registró.
+
+Aquí están mis mensajes en el chat en orden cronológico. Lo que escribí va textual. Cuando lo que envié fue una respuesta de Claude Code copiada, lo indico entre corchetes en lugar de repetirla, porque esa respuesta ya está reflejada en el repositorio.
+
+| # | Fecha y hora | Mensaje |
+|---|---|---|
+| 1 | 2026-12-15 21:34 | [Adjunto: enunciado de la prueba en PDF] dame un prompt profesional para ejecutar esta prueba tecnica en claude code |
+| 2 | 2026-12-15 21:48 | CREE EL CLAUDE.MD Y LO PEGUE Y DAME LOS PROMPS POR FASE Y SE LOS VOY PASANDO |
+| 3 | 2026-12-15 21:56 | [Adjunto: respuesta de Claude Code a la Fase 0] despues del primer prompt me djo esto |
+| 4 | 2026-12-15 21:57 | no quiero lo de mis calculos a mano |
+| 5 | 2026-12-15 22:00 | cual seria el siguiente prompt? |
+| 6 | 2026-12-15 22:04 | [Adjunto: respuesta de Claude Code a la Fase 0b] ahora dime el pormpt q sigue mira asi voy |
+| 7 | 2026-12-15 22:11 | [Adjunto: propuesta de arquitectura y decisiones D-001 a D-013 de Claude Code] |
+| 8 | 2026-12-15 22:11 | Respuestas a las preguntas de opción múltiple del chat: Arquitectura (D-001): "B · Dos servicios (Recomendado)". Script de BD (D-011): "mongosh automático (Recomendado)". Índice = 1 (D-007/D-008): "3 estados sobre valor redondeado (Recomendado)". Jira (D-013): "No usar Jira". |
+| 9 | 2026-12-15 22:17 | me dijo esto [respuesta de Claude Code sobre D-008, D-014, D-015 y un subcaso de D-006] |
+| 10 | 2026-12-15 23:59 | [respuesta de Claude Code sobre el subcaso PV = 0 y EV = 0] ahora que sigue? |
+| 11 | 2026-12-16 00:03 | [respuesta de Claude Code que pedía confirmar el nombre del repositorio] |
+| 12 | 2026-12-16 00:11 | [respuesta de Claude Code sobre NestJS 12 y Jest (D-016)] |
+| 13 | 2026-12-16 00:14 | q recomiedas? |
+| 14 | 2026-12-16 00:25 | [resumen del PR #1 y pregunta sobre prompts-log.md] Dijo eso q le digo |
+| 15 | 2026-12-16 00:26 | Dame un prompt entero para todo eso |
+| 16 | 2026-12-16 00:33 | [tests propuestos para feature/evm-calculation] |
+| 17 | 2026-12-16 00:37 | [resumen del PR #2] |
+| 18 | 2026-12-16 00:41 | [Adjunto: diseño de la API REST y decisiones D-018 a D-022] |
+| 19 | 2026-12-16 00:46 | [resumen del PR #3] |
+| 20 | 2026-12-16 01:06 | [pregunta sobre mongoose 9 y Jest (D-024)] |
+| 21 | 2026-12-16 01:15 | [resumen del PR #4] |
+| 22 | 2026-12-16 01:23 | [resumen del PR #5] |
+| 23 | 2026-12-16 01:30 | [resumen del PR #6] |
+| 24 | 2026-12-16 01:43 | [Adjunto: spike de gráficas, wireframes y decisiones D-025 a D-029] |
+| 25 | 2026-12-16 01:51 | [resumen del PR #7] |
+| 26 | 2026-12-16 01:54 | [pregunta sobre mensajes de validación en español (D-031)] |
+| 27 | 2026-12-16 02:00 | [resumen del PR #8] |
+| 28 | 2026-12-16 02:00 | ya casi acabamos? |
+| 29 | 2026-12-16 02:03 | [aviso del merge del PR #8 sin el ajuste pedido y apertura del PR #9] |
+| 30 | 2026-12-16 02:16 | [resumen del PR #10] |
+| 31 | 2026-12-16 02:25 | [resumen del PR #11] |
+| 32 | 2026-12-16 14:23 | [resumen del PR #12] |
+| 33 | 2026-12-16 15:09 | [resumen del PR #13] |
+| 34 | 2026-12-16 15:20 | [Adjunto: revisión crítica con 19 hallazgos] |
+| 35 | 2026-12-16 15:21 | todavia no veo q haya creado el AI-PROCESS.md |
+| 36 | 2026-12-16 21:53 | [aviso de Claude Code sobre el PR #14] |
+| 37 | 2026-12-16 22:07 | [resumen del PR #15] |
+| 38 | 2026-12-16 22:11 | [resumen del PR #16] cuanto nos falta???? |
+| 39 | 2026-12-16 22:16 | [resumen del PR #17] |
+| 40 | 2026-12-16 22:22 | [aviso de que el esqueleto de AI_PROCESS.md estaba listo] |
 
 Los prompts que siguen están copiados sin cambios de [`docs/ai/prompts-log.md`](docs/ai/prompts-log.md). Ese archivo lo escribe un hook de Claude Code ([`.claude/hooks/log-prompt.mjs`](.claude/hooks/log-prompt.mjs)) con cada prompt enviado, con la fecha y la hora de Bogotá. Incluye el texto tal como llegó a Claude: las etiquetas `<pasted_content>` marcan el texto pegado, y `<ide_opened_file>` es una nota que agrega el editor.
 
