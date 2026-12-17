@@ -2,36 +2,14 @@
 
 Este documento sigue los puntos que pide el enunciado para `AI_PROCESS.md`. Las decisiones del proyecto, con las opciones que propuso Claude y la elección del candidato, están en [`docs/ai/decisions-log.md`](docs/ai/decisions-log.md); al final hay un resumen.
 
-## 1. Herramientas de IA y por qué las elegí
+## 1. Herramientas de IA que usé y por qué
 
-Para este proyecto usé **Claude Code** como entorno de desarrollo asistido por IA y **Claude Opus 5.5** como modelo.
+Usé dos herramientas, con papeles distintos:
 
-### Claude Code
+- **Claude Code (Claude Opus 5.5)**, con acceso al repositorio. Lo usé para construir: escribir el código y las pruebas, ejecutar git, gh, lint, las pruebas y Docker, y abrir los PRs. Lo elegí porque la prueba exige un historial real de Gitflow con PRs y pruebas que corren, y eso necesita un agente que ejecute y verifique, no solo uno que sugiera. Lo configuré con un `CLAUDE.md` con reglas: plan antes de código, presentarme opciones en lugar de decidir por mí, no escribir las secciones personales de este documento y Gitflow estricto. También agregué un hook que guarda cada prompt textual en `docs/ai/prompts-log.md`.
+- **Claude en el chat (claude.ai)**, sin acceso al repositorio. Primero lo usé para preparar el kit de trabajo (`CLAUDE.md`, los prompts por fase y el hook). Después lo usé como segunda opinión: le pasaba las respuestas de Claude Code, las revisaba y me proponía el siguiente prompt, que yo revisaba y pegaba. También calculó por separado el caso de referencia, y me ayudó a redactar las secciones 3 a 7 de este documento a partir de lo que pasó.
 
-- **Trabaja sobre el repositorio completo, no sobre fragmentos sueltos.** Lee la estructura del proyecto, edita varios archivos en una misma tarea y ejecuta comandos (tests, linter, build) para comprobar que los cambios funcionan. No se limita a sugerir código que luego hay que copiar y probar a mano.
-- **Integración directa con git.** Crea ramas, hace commits con mensajes descriptivos y abre pull requests, así que el historial del proyecto quedó limpio y fácil de revisar.
-- **Contexto persistente con `CLAUDE.md`.** En ese archivo dejé las convenciones del proyecto: estructura, librerías, estilo y cómo correr los tests. Cada sesión arrancaba con las mismas reglas, y por eso el código se mantuvo consistente.
-- **Yo mantengo el control.** Pide permiso antes de ejecutar acciones, deja revisar cada diff y permite planificar el enfoque antes de tocar código. Las decisiones finales fueron mías.
-- **Extensible.** Los hooks permiten, por ejemplo, formatear o correr el linter después de cada edición. Además se conecta con herramientas externas por MCP.
-- **Funciona donde ya trabajo:** terminal, VS Code / JetBrains, app de escritorio o navegador.
-
-### Claude Opus 5.5
-
-- **Razonamiento para tareas complejas:** diseño de arquitectura, depuración de errores que cruzan varios módulos y refactors grandes. Ahí un modelo más pequeño suele perder el hilo.
-- **Buena relación costo/rendimiento:** rinde al nivel del modelo tope de Anthropic en la mayoría de tareas, cuesta bastante menos que la versión anterior y responde más rápido.
-- **Respuestas claras y concisas,** lo que facilita revisar sus explicaciones y sus cambios.
-- **Confiabilidad:** Anthropic reporta mejoras en veracidad y alineación. Eso importa cuando se delegan cambios sobre código real.
-
-### Por qué esta combinación
-
-Claude Code aporta la capacidad de actuar sobre el proyecto (leer, editar, ejecutar, verificar) y Opus 5.5 aporta el razonamiento. Juntos me permitieron pasar de "pedirle fragmentos de código a un chat" a completar tareas de principio a fin y verificadas, sin dejar de revisar cada cambio.
-
-### Cómo lo usé (y qué no delegué)
-
-- Yo definí [la arquitectura / los requisitos / el modelo de datos].
-- Claude Code se encargó de [p. ej. escribir los tests de X, implementar el endpoint Y, migrar Z].
-- Revisé cada diff antes de hacer commit y corregí [ejemplo concreto de algo que ajustaste].
-- [Opcional: alternativas que probaste, como Copilot o Cursor, y por qué te quedaste con esta.]
+Separé al que construye del que revisa para que Claude Code no evaluara su propio trabajo. Un ejemplo concreto: en la Fase 3, la revisión del chat detectó que faltaban dos pruebas (un proyecto sin actividades frente a uno con todo en cero, y un EAC del proyecto que debía seguir definido aunque una actividad tuviera AC = 0), y se las pedí a Claude Code antes de aprobar. El límite de este esquema es que las dos herramientas usan el mismo modelo y pueden equivocarse de la misma forma.
 
 ## 2. Prompts, textuales y en orden cronológico
 
