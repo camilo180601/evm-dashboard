@@ -590,3 +590,9 @@ Claude los resolvió sin consultar, con las reglas ya decididas, y los dejó a r
 - **Mientras se recalculan, una sola celda "Calculando…" ocupa el lugar de los ocho indicadores de cada fila** (D-010), en lugar de repetir el texto ocho veces.
 - **Verificación del candidato al revisar el PR #15:** «Revisé el PR #15 y lo probé en el navegador a 1.000 px, en la pestaña Datos y en modo iPhone.» Con eso quedan cubiertos los dos puntos que Claude no había verificado en el navegador: el ancho de un teléfono y la pestaña "Datos".
 - **AC aparece en las dos vistas, como lo decidió el candidato:** en "Indicadores" es la base de CV, CPI y EAC, y en "Datos" es una entrada.
+
+## D-037 — Qué ejecuta el hook de pre-commit (2026-12-16)
+- **Contexto:** CLAUDE.md exige que lint y formato pasen antes de cada commit, pero el repositorio solo tenía el hook `commit-msg` (punto 12 de la revisión). `npm run lint` (ESLint y `prettier --check` sobre todo el repositorio) tarda 5,4 s.
+- **Opciones:** A) `npm run lint`, el mismo comando del README y de la verificación de cada PR, sin dependencias nuevas. Revisa el árbol de trabajo y no exactamente lo que está en el stage: un cambio sin agregar puede bloquear el commit, o un archivo corregido pero no agregado de nuevo puede pasar. B) lint-staged: revisa solo los archivos del stage, en su versión del stage. Es más rápido y más preciso, pero agrega una dependencia y no detecta un error que el cambio de un archivo provoque en otro.
+- **Recomendación de Claude:** A, porque 5 s por commit es aceptable, no agrega dependencias y revisa todo el repositorio, incluidos los errores entre archivos.
+- **Decisión del candidato:** «npm run lint (Recommended)». La eligió en el diálogo de opciones, sin agregar una razón.
