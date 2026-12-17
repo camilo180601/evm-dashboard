@@ -1,4 +1,8 @@
 /** Design tokens shared by every component, so no style repeats a raw number or color. */
+
+/** The dark red of error texts and of the "bad" CPI and SPI status: one value, so both match. */
+const DARK_RED = '#991b1b';
+
 export const colors = {
   background: '#f8fafc',
   surface: '#ffffff',
@@ -13,7 +17,7 @@ export const colors = {
   overlay: 'rgba(15, 23, 42, 0.45)',
   transparent: 'transparent',
   errorBackground: '#fef2f2',
-  errorText: '#991b1b',
+  errorText: DARK_RED,
   warningBackground: '#fffbeb',
   warningBorder: '#f59e0b',
   warningText: '#92400e',
@@ -23,7 +27,7 @@ export const colors = {
 export const statusColors = {
   good: { color: '#166534', background: '#dcfce7' },
   onTarget: { color: '#1e40af', background: '#dbeafe' },
-  bad: { color: '#991b1b', background: '#fee2e2' },
+  bad: { color: DARK_RED, background: '#fee2e2' },
   notApplicable: { color: '#4b5563', background: '#f3f4f6' },
 } as const;
 
