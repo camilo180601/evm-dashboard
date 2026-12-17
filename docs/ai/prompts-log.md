@@ -650,3 +650,25 @@ Corrige el #991b1b repetido en la rama del hook de pre-commit, en un commit apar
 
 Revisé el PR #16. Merge.
 ~~~~
+
+---
+
+**16/12/2026, 10:17:08 p. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/services/evm-service/src/domain/evm-calculator.ts in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+
+<pasted_content id="6d3c">
+Sobre #ffffff: aplica el mismo criterio que con DARK_RED. Está bien que los tres tokens tengan funciones distintas, pero el valor literal se repite tres veces, y eso cruza la regla de CLAUDE.md. Crea una constante de paleta WHITE y úsala en surface, onPrimary y onDanger, en un commit aparte en esta rama.
+
+Revisé el PR #17. Merge.
+
+Después del merge, crea release/1.0.0 desde develop. En esa rama:
+- Versión 1.0.0 en los package.json y un CHANGELOG.md.
+- README.md completo y sin la marca de provisional: qué es, arquitectura resumida con enlace a docs/architecture.md, requisitos, cómo correrlo con Docker y sin Docker (servicios con npm y app con Expo), cómo funciona el script de inicialización de la base de datos, cómo ejecutar lint y tests con cobertura, URLs de OpenAPI, variables de entorno y enlace a AI_PROCESS.md.
+- Esqueleto de AI_PROCESS.md con las secciones exactas que pide el enunciado. Rellena solo lo factual: los prompts textuales y en orden cronológico copiados de docs/ai/prompts-log.md, sin editarlos ni resumirlos, y un resumen de docs/ai/decisions-log.md con enlaces a cada decisión. Al principio de la sección de prompts deja el marcador "PENDIENTE — prompts del chat de Claude", para que yo pegue los que envié antes de que existiera el hook. Deja con el marcador "PENDIENTE — lo escribe el candidato" las secciones de herramientas y por qué, cómo aprendí EVM, las decisiones en las que no seguí a la IA, cómo verifiqué los cálculos, la decisión de arquitectura propia y la reflexión.
+
+No abras el PR a main, no crees el tag ni hagas el back-merge: primero escribo mis secciones de AI_PROCESS.md. Avísame cuando el esqueleto esté listo.
+</pasted_content id="6d3c">
+~~~~

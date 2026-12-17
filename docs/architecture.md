@@ -58,6 +58,8 @@ Cuando el usuario guarda un cambio, `projects-service` valida los datos, persist
 
 El monorepo usa npm workspaces ([D-015](ai/decisions-log.md)). Todos los Dockerfiles usan la raíz del repositorio como contexto de build para poder incluir `packages/contracts`.
 
+`npm install` instala dos hooks de git con Husky. `pre-commit` ejecuta `npm run lint` (ESLint y `prettier --check` sobre todo el repositorio, unos 5 s) y bloquea el commit si falla ([D-037](ai/decisions-log.md)). `commit-msg` exige un asunto en inglés que empiece con un verbo en imperativo y no termine en punto.
+
 ## Responsabilidades
 
 ### projects-service
