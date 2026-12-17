@@ -10,7 +10,7 @@ import { ProjectList } from '../components/ProjectList';
 import { ProjectPicker } from '../components/ProjectPicker';
 import { useDialogAction } from '../hooks/use-dialog-action';
 import { useIndicators, useProject, useProjects } from '../hooks/use-projects';
-import { useWideLayout } from '../hooks/use-wide-layout';
+import { useScreenLayout } from '../hooks/use-screen-layout';
 import { colors, layout, spacing } from '../theme/tokens';
 import { resolveSelection, withoutDeleted } from './project-selection';
 
@@ -19,7 +19,7 @@ const NO_DELETED_PROJECTS: ReadonlySet<string> = new Set();
 /** The only screen: a project list (sidebar or picker, D-026) and the selected project. */
 export function DashboardScreen() {
   const client = useApiClient();
-  const wide = useWideLayout();
+  const { sidebar } = useScreenLayout();
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [deletedIds, setDeletedIds] = useState(NO_DELETED_PROJECTS);
 
@@ -76,8 +76,8 @@ export function DashboardScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={[styles.layout, wide && styles.wideLayout]}>
-        {wide ? (
+      <View style={[styles.layout, sidebar && styles.wideLayout]}>
+        {sidebar ? (
           <ScrollView style={styles.sidebar} contentContainerStyle={styles.sidebarContent}>
             <ProjectList {...listProps} />
           </ScrollView>
@@ -112,6 +112,7 @@ export function DashboardScreen() {
         title="Eliminar proyecto"
         message={`Se eliminará “${removal.dialog?.target.name ?? ''}” con todas sus actividades. Esta acción no se puede deshacer.`}
         confirmLabel="Eliminar"
+        pendingLabel="Eliminando…"
         pending={removal.pending}
         error={removal.error}
         onConfirm={removal.submit}

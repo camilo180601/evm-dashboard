@@ -8,13 +8,20 @@ export interface ActivityActionsProps {
   onDelete: (activity: ActivityInput) => void;
 }
 
+interface ActivityActionsOwnProps {
+  activity: ActivityInput;
+  /** One button over the other, so the table keeps its width for the figures. */
+  stacked?: boolean;
+}
+
 export function ActivityActions({
   activity,
+  stacked = false,
   onEdit,
   onDelete,
-}: Readonly<ActivityActionsProps & { activity: ActivityInput }>) {
+}: Readonly<ActivityActionsProps & ActivityActionsOwnProps>) {
   return (
-    <View style={styles.actions}>
+    <View style={[styles.actions, stacked && styles.stacked]}>
       <Button
         label="Editar"
         accessibilityLabel={`Editar actividad ${activity.name}`}
@@ -32,4 +39,5 @@ export function ActivityActions({
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: spacing.sm },
+  stacked: { flexDirection: 'column' },
 });

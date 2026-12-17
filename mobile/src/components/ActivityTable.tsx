@@ -1,95 +1,88 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { formatMoney, formatPercent } from '../theme/formatters';
+import { StyleSheet, Text, View } from 'react-native';
 import { colors, fontSize, spacing } from '../theme/tokens';
 import { ActivityActions, type ActivityActionsProps } from './ActivityActions';
-import { ActivityIndex } from './ActivityIndex';
+import {
+  ActivityTableView,
+  INDICATOR_COLUMNS,
+  INDICATORS_FLEX,
+  INPUT_COLUMNS,
+  NAME_FLEX,
+} from './activity-columns';
 import type { ActivityRow } from './activity-rows';
+import { IndicatorCell } from './IndicatorCell';
 
-export interface ActivityViewProps extends ActivityActionsProps {
+export interface ActivityTableProps extends ActivityActionsProps {
   rows: ActivityRow[];
-  /** false when the indicators are unavailable: the CPI and SPI columns are left out. */
-  showIndicators: boolean;
+  view: ActivityTableView;
 }
 
-const COLUMN_WIDTH = { name: 200, amount: 110, percent: 90, index: 210, actions: 190 } as const;
+const ACTIONS_WIDTH = 88;
 
-/** Wide screens: one row per activity, scrolling sideways if the columns do not fit. */
-export function ActivityTable({
-  rows,
-  showIndicators,
-  onEdit,
-  onDelete,
-}: Readonly<ActivityViewProps>) {
+/**
+ * Wide screens: one row per activity. The columns share the width of the screen (D-032), so the
+ * indicators view shows the eight indicators and the inputs view the data entered.
+ */
+export function ActivityTable({ rows, view, onEdit, onDelete }: Readonly<ActivityTableProps>) {
+  const columns = view === ActivityTableView.INDICATORS ? INDICATOR_COLUMNS : INPUT_COLUMNS;
   return (
-    <ScrollView horizontal>
-      <View>
-        <View style={[styles.row, styles.headerRow]}>
-          <HeaderCell width={COLUMN_WIDTH.name} label="Actividad" />
-          <HeaderCell width={COLUMN_WIDTH.amount} label="BAC" numeric />
-          <HeaderCell width={COLUMN_WIDTH.percent} label="% plan." numeric />
-          <HeaderCell width={COLUMN_WIDTH.percent} label="% real" numeric />
-          <HeaderCell width={COLUMN_WIDTH.amount} label="AC" numeric />
-          {showIndicators ? (
-            <>
-              <HeaderCell width={COLUMN_WIDTH.index} label="CPI (costo)" />
-              <HeaderCell width={COLUMN_WIDTH.index} label="SPI (cronograma)" />
-            </>
-          ) : null}
-          <View style={{ width: COLUMN_WIDTH.actions }} />
-        </View>
-        {rows.map(({ activity, indicators }) => (
-          <View key={activity.id} testID={`activity-${activity.id}`} style={styles.row}>
-            <Text style={[styles.cell, styles.name, { width: COLUMN_WIDTH.name }]}>
-              {activity.name}
-            </Text>
-            <NumberCell
-              width={COLUMN_WIDTH.amount}
-              text={formatMoney(activity.budgetAtCompletion)}
-            />
-            <NumberCell
-              width={COLUMN_WIDTH.percent}
-              text={formatPercent(activity.plannedPercent)}
-            />
-            <NumberCell width={COLUMN_WIDTH.percent} text={formatPercent(activity.actualPercent)} />
-            <NumberCell width={COLUMN_WIDTH.amount} text={formatMoney(activity.actualCost)} />
-            {showIndicators ? (
-              <>
-                <View style={[styles.cell, { width: COLUMN_WIDTH.index }]}>
-                  <ActivityIndex
-                    index={indicators?.costPerformanceIndex ?? null}
-                    testID={`cpi-${activity.id}`}
-                  />
-                </View>
-                <View style={[styles.cell, { width: COLUMN_WIDTH.index }]}>
-                  <ActivityIndex
-                    index={indicators?.schedulePerformanceIndex ?? null}
-                    testID={`spi-${activity.id}`}
-                  />
-                </View>
-              </>
-            ) : null}
-            <View style={[styles.cell, { width: COLUMN_WIDTH.actions }]}>
-              <ActivityActions activity={activity} onEdit={onEdit} onDelete={onDelete} />
-            </View>
-          </View>
+    <View>
+      <View style={[styles.row, styles.headerRow]}>
+        <Text style={[styles.cell, styles.header, { flex: NAME_FLEX }]}>Actividad</Text>
+        {columns.map(({ abbreviation, name, flex }) => (
+          <Text
+            key={abbreviation}
+            accessibilityLabel={name}
+            style={[styles.cell, styles.header, styles.numeric, { flex }]}
+          >
+            {abbreviation}
+          </Text>
         ))}
+        <View style={styles.actions} />
       </View>
-    </ScrollView>
+      {rows.map((row) => (
+        <View key={row.activity.id} testID={`activity-${row.activity.id}`} style={styles.row}>
+          <Text style={[styles.cell, styles.name, { flex: NAME_FLEX }]}>{row.activity.name}</Text>
+          {view === ActivityTableView.INDICATORS ? (
+            <IndicatorCells row={row} />
+          ) : (
+            INPUT_COLUMNS.map(({ abbreviation, flex, format }) => (
+              <Text
+                key={abbreviation}
+                style={[styles.cell, styles.value, styles.numeric, { flex }]}
+              >
+                {format(row.activity)}
+              </Text>
+            ))
+          )}
+          <View style={[styles.cell, styles.actions]}>
+            <ActivityActions activity={row.activity} stacked onEdit={onEdit} onDelete={onDelete} />
+          </View>
+        </View>
+      ))}
+    </View>
   );
 }
 
-function HeaderCell({
-  width,
-  label,
-  numeric = false,
-}: Readonly<{ width: number; label: string; numeric?: boolean }>) {
+function IndicatorCells({ row: { activity, indicators } }: Readonly<{ row: ActivityRow }>) {
+  if (indicators === null) {
+    return (
+      <Text
+        testID={`indicators-${activity.id}`}
+        style={[styles.cell, styles.calculating, { flex: INDICATORS_FLEX }]}
+      >
+        Calculando…
+      </Text>
+    );
+  }
   return (
-    <Text style={[styles.cell, styles.header, numeric && styles.numeric, { width }]}>{label}</Text>
+    <>
+      {INDICATOR_COLUMNS.map((column) => (
+        <View key={column.abbreviation} style={[styles.cell, { flex: column.flex }]}>
+          <IndicatorCell column={column} activity={activity} indicators={indicators} compact />
+        </View>
+      ))}
+    </>
   );
-}
-
-function NumberCell({ width, text }: Readonly<{ width: number; text: string }>) {
-  return <Text style={[styles.cell, styles.value, styles.numeric, { width }]}>{text}</Text>;
 }
 
 const styles = StyleSheet.create({
@@ -100,9 +93,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   headerRow: { borderBottomWidth: 2 },
-  cell: { paddingHorizontal: spacing.sm, paddingVertical: spacing.md },
+  cell: { minWidth: 0, paddingHorizontal: spacing.xs, paddingVertical: spacing.md },
   header: { color: colors.muted, fontSize: fontSize.sm, fontWeight: '700' },
   name: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
-  value: { color: colors.text, fontSize: fontSize.md },
+  value: { color: colors.text, fontSize: fontSize.sm },
   numeric: { textAlign: 'right' },
+  calculating: { color: colors.muted, fontSize: fontSize.sm, fontStyle: 'italic' },
+  actions: { alignItems: 'flex-end', width: ACTIONS_WIDTH },
 });
