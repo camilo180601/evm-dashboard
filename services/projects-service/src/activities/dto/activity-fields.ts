@@ -4,6 +4,7 @@ import { IsNotEmpty, IsNumber, IsPositive, IsString, Max, MaxLength, Min } from 
 import { validationMessages } from '../../common/validation-messages';
 
 const NAME_MAX_LENGTH = 120;
+const BUDGET_AT_COMPLETION_EXCLUSIVE_MINIMUM = 0;
 const MIN_PERCENT = 0;
 const MAX_PERCENT = 100;
 const MIN_ACTUAL_COST = 0;
@@ -23,7 +24,7 @@ export const NAME_PROPERTY: ApiPropertyOptions = {
 export const BUDGET_AT_COMPLETION_PROPERTY: ApiPropertyOptions = {
   description: 'Budget at completion (BAC). Must be greater than 0.',
   exclusiveMinimum: true,
-  minimum: 0,
+  minimum: BUDGET_AT_COMPLETION_EXCLUSIVE_MINIMUM,
   example: 10000,
 };
 
