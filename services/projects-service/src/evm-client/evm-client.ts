@@ -7,13 +7,8 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
-
-export const EVM_CLIENT_OPTIONS = Symbol('EVM_CLIENT_OPTIONS');
-
-export interface EvmClientOptions {
-  baseUrl: string;
-  timeoutMs: number;
-}
+import { errorMessages } from '../common/error-messages';
+import { EVM_CLIENT_OPTIONS, type EvmClientOptions } from './evm-client-options';
 
 const CALCULATIONS_PATH = '/evm/calculations';
 const JSON_HEADERS = { 'Content-Type': 'application/json', Accept: 'application/json' };
@@ -24,13 +19,11 @@ interface EvmResponse {
 }
 
 export function indicatorsUnavailable(): ServiceUnavailableException {
-  return new ServiceUnavailableException(
-    'EVM indicators are temporarily unavailable because evm-service did not respond. Try again in a few moments.',
-  );
+  return new ServiceUnavailableException(errorMessages.indicatorsUnavailable);
 }
 
 export function indicatorsInternalError(): InternalServerErrorException {
-  return new InternalServerErrorException('EVM indicators could not be calculated');
+  return new InternalServerErrorException(errorMessages.indicatorsNotCalculated);
 }
 
 /**
@@ -46,7 +39,7 @@ export class EvmClient {
   async calculate(request: EvmCalculationRequest): Promise<EvmCalculationResult> {
     const { status, body } = await this.send(request);
     if (status === HttpStatus.OK) {
-      return JSON.parse(body) as EvmCalculationResult;
+      return this.parseResult(body);
     }
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
       this.logger.warn(`evm-service responded ${status}: ${body}`);
@@ -56,6 +49,18 @@ export class EvmClient {
     // contract is a bug between the two services, not something the user can fix (D-021).
     this.logger.error(`evm-service answered ${status} instead of ${HttpStatus.OK}: ${body}`);
     throw indicatorsInternalError();
+  }
+
+  /** A 200 whose body is not JSON is outside the contract too (D-021). */
+  private parseResult(body: string): EvmCalculationResult {
+    try {
+      return JSON.parse(body) as EvmCalculationResult;
+    } catch {
+      this.logger.error(
+        `evm-service answered ${HttpStatus.OK} with a body that is not JSON: ${body}`,
+      );
+      throw indicatorsInternalError();
+    }
   }
 
   /** The body is read inside the timeout too, so a response that stalls midway also means 503. */
