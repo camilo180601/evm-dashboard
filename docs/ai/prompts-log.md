@@ -640,3 +640,13 @@ Revisé el PR #14. Merge.
 ~~~~text
 Revisé el PR #15 y lo probé en el navegador a 1.000 px, en la pestaña Datos y en modo iPhone. Merge.
 ~~~~
+
+---
+
+**16/12/2026, 10:11:43 p. m.**
+
+~~~~text
+Corrige el #991b1b repetido en la rama del hook de pre-commit, en un commit aparte, y menciónalo en la descripción del PR.
+
+Revisé el PR #16. Merge.
+~~~~
