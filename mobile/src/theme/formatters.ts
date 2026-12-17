@@ -1,3 +1,5 @@
+import type { Forecast } from '@evm-dashboard/contracts';
+
 /** Every number shown in the app goes through these formatters, all in es-CO (D-030). */
 const LOCALE = 'es-CO';
 const MAX_MONEY_DECIMALS = 2;
@@ -23,4 +25,9 @@ export function formatIndex(value: number): string {
 /** Progress from 0 to 100 with the money format and a non-breaking space: 33.3 → "33,3 %". */
 export function formatPercent(value: number): string {
   return `${moneyFormat.format(value)}${NO_BREAK_SPACE}%`;
+}
+
+/** EAC or VAC in the money format, or the label of the API ("No aplica") when it has no value. */
+export function formatForecast({ value, label }: Forecast): string {
+  return value === null ? (label ?? '') : formatMoney(value);
 }

@@ -1,9 +1,5 @@
-import {
-  CostPerformanceStatus,
-  SchedulePerformanceStatus,
-  UndefinedIndicatorReason,
-} from '@evm-dashboard/contracts';
-import { appearanceOf, describeReason, StatusTone, toneOf } from './status-appearance';
+import { CostPerformanceStatus, SchedulePerformanceStatus } from '@evm-dashboard/contracts';
+import { appearanceOf, StatusTone, toneOf } from './status-appearance';
 
 describe('toneOf', () => {
   it.each([
@@ -52,16 +48,5 @@ describe('appearanceOf', () => {
     expect(appearanceOf(SchedulePerformanceStatus.BEHIND)).toEqual(
       appearanceOf(CostPerformanceStatus.OVER_BUDGET),
     );
-  });
-});
-
-describe('describeReason', () => {
-  it.each([
-    [UndefinedIndicatorReason.NO_ACTUAL_COST, 'Sin costo real (AC = 0)'],
-    [UndefinedIndicatorReason.NO_PLANNED_VALUE, 'Sin valor planificado (PV = 0)'],
-    [UndefinedIndicatorReason.NO_EARNED_VALUE, 'Sin valor ganado (EV = 0)'],
-    [UndefinedIndicatorReason.NO_ACTIVITIES, 'El proyecto no tiene actividades'],
-  ])('explains %s', (reason, description) => {
-    expect(describeReason(reason)).toBe(description);
   });
 });

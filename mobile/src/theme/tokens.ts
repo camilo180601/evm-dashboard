@@ -11,11 +11,20 @@ export const colors = {
   onDanger: '#ffffff',
   selected: '#eff6ff',
   overlay: 'rgba(15, 23, 42, 0.45)',
+  transparent: 'transparent',
   errorBackground: '#fef2f2',
   errorText: '#991b1b',
   warningBackground: '#fffbeb',
   warningBorder: '#f59e0b',
   warningText: '#92400e',
+} as const;
+
+/** CPI and SPI tones: text and border color over a light background (D-006). */
+export const statusColors = {
+  good: { color: '#166534', background: '#dcfce7' },
+  onTarget: { color: '#1e40af', background: '#dbeafe' },
+  bad: { color: '#991b1b', background: '#fee2e2' },
+  notApplicable: { color: '#4b5563', background: '#f3f4f6' },
 } as const;
 
 /** PV, EV and AC in the chart: neutral hues, so no bar reads as good or bad (D-006). */
@@ -35,8 +44,13 @@ export const radius = { sm: 6, md: 10 } as const;
 export const fontSize = { sm: 12, md: 14, lg: 16, xl: 20, xxl: 24, display: 28 } as const;
 
 export const layout = {
-  /** From this width on, the project list is a sidebar next to the dashboard (D-026). */
-  wideMinWidth: 900,
+  /** From this width on, the activities are a table instead of cards (D-032). */
+  tableMinWidth: 900,
+  /**
+   * From this width on, the project list is a sidebar next to the dashboard (D-026). Below it the
+   * table takes the whole width: next to the sidebar its eight indicators fit only from here (D-036).
+   */
+  sidebarMinWidth: 1250,
   sidebarWidth: 280,
   dialogMaxWidth: 480,
 } as const;

@@ -8,6 +8,8 @@ interface ConfirmDialogProps {
   title: string;
   message: string;
   confirmLabel: string;
+  /** Shown on the confirm button while the action runs, such as "Eliminando…". */
+  pendingLabel: string;
   pending: boolean;
   error: ApiError | null;
   onConfirm: () => void;
@@ -20,6 +22,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel,
+  pendingLabel,
   pending,
   error,
   onConfirm,
@@ -35,7 +38,7 @@ export function ConfirmDialog({
           <View style={styles.actions}>
             <Button label="Cancelar" onPress={onCancel} disabled={pending} />
             <Button
-              label={pending ? 'Eliminando…' : confirmLabel}
+              label={pending ? pendingLabel : confirmLabel}
               variant={ButtonVariant.DANGER}
               onPress={onConfirm}
               disabled={pending}

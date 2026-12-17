@@ -4,19 +4,21 @@ import type {
   ProjectIndicatorsResponse,
   ProjectResponse,
 } from '@evm-dashboard/contracts';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useApiClient } from '../api/api-client-context';
 import { useDialogAction } from '../hooks/use-dialog-action';
 import type { Resource } from '../hooks/use-resource';
-import { useWideLayout } from '../hooks/use-wide-layout';
+import { useScreenLayout } from '../hooks/use-screen-layout';
 import { colors, fontSize, spacing } from '../theme/tokens';
-import { ActivityCards } from './ActivityCards';
+import { ActivityCards, type ActivityCardsProps } from './ActivityCards';
 import { ActivityFormModal } from './ActivityFormModal';
-import { ActivityTable, type ActivityViewProps } from './ActivityTable';
+import { ActivityTable } from './ActivityTable';
+import { ACTIVITY_TABLE_TABS, ActivityTableView } from './activity-columns';
 import { activityRows } from './activity-rows';
 import { Button, ButtonVariant } from './Button';
 import { ConfirmDialog } from './ConfirmDialog';
+import { TabBar } from './TabBar';
 
 interface ActivitiesSectionProps {
   project: ProjectResponse;
@@ -25,14 +27,15 @@ interface ActivitiesSectionProps {
   onChanged: () => void;
 }
 
-/** The activities of the project with their CPI and SPI, and their create, edit and delete. */
+/** The activities of the project with their indicators, and their create, edit and delete. */
 export function ActivitiesSection({
   project,
   indicators,
   onChanged,
 }: Readonly<ActivitiesSectionProps>) {
   const client = useApiClient();
-  const wide = useWideLayout();
+  const { table } = useScreenLayout();
+  const [tableView, setTableView] = useState(ActivityTableView.INDICATORS);
   const projectId = project.id;
 
   const form = useDialogAction(
@@ -58,12 +61,9 @@ export function ActivitiesSection({
     ),
   );
 
-  const viewProps = {
-    rows: activityRows(project.activities, indicators),
-    showIndicators: indicators.error === null,
-    onEdit: form.open,
-    onDelete: removal.open,
-  };
+  const rows = activityRows(project.activities, indicators);
+  const showIndicators = indicators.error === null;
+  const actions = { onEdit: form.open, onDelete: removal.open };
 
   return (
     <View style={styles.container}>
@@ -78,12 +78,19 @@ export function ActivitiesSection({
           onPress={() => form.open(null)}
         />
       </View>
-      {viewProps.rows.length === 0 ? (
+      {rows.length === 0 ? (
         <Text style={styles.empty}>
           Este proyecto aún no tiene actividades. Agrega la primera con “+ Agregar”.
         </Text>
       ) : (
-        <ActivityList wide={wide} {...viewProps} />
+        <ActivityList
+          table={table}
+          rows={rows}
+          showIndicators={showIndicators}
+          tableView={tableView}
+          onSelectTableView={setTableView}
+          {...actions}
+        />
       )}
       {form.dialog === null ? null : (
         <ActivityFormModal
@@ -99,6 +106,7 @@ export function ActivitiesSection({
         title="Eliminar actividad"
         message={`Se eliminará “${removal.dialog?.target.name ?? ''}” y los indicadores del proyecto se recalcularán. Esta acción no se puede deshacer.`}
         confirmLabel="Eliminar"
+        pendingLabel="Eliminando…"
         pending={removal.pending}
         error={removal.error}
         onConfirm={removal.submit}
@@ -108,8 +116,35 @@ export function ActivitiesSection({
   );
 }
 
-function ActivityList({ wide, ...viewProps }: Readonly<ActivityViewProps & { wide: boolean }>) {
-  return wide ? <ActivityTable {...viewProps} /> : <ActivityCards {...viewProps} />;
+interface ActivityListProps extends ActivityCardsProps {
+  table: boolean;
+  tableView: ActivityTableView;
+  onSelectTableView: (view: ActivityTableView) => void;
+}
+
+/**
+ * The table with its two views from 900 px, the cards on a phone (D-032). Without
+ * indicators, the table shows only the data entered, so the activities stay editable (D-018).
+ */
+function ActivityList({
+  table,
+  showIndicators,
+  tableView,
+  onSelectTableView,
+  ...props
+}: Readonly<ActivityListProps>) {
+  if (!table) {
+    return <ActivityCards showIndicators={showIndicators} {...props} />;
+  }
+  if (!showIndicators) {
+    return <ActivityTable view={ActivityTableView.INPUTS} {...props} />;
+  }
+  return (
+    <>
+      <TabBar tabs={ACTIVITY_TABLE_TABS} selected={tableView} onSelect={onSelectTableView} />
+      <ActivityTable view={tableView} {...props} />
+    </>
+  );
 }
 
 const styles = StyleSheet.create({

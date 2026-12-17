@@ -1,7 +1,8 @@
 import type { ProjectResponse, ProjectSummary } from '@evm-dashboard/contracts';
-import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { render, screen, waitFor } from '@testing-library/react-native';
 import type { ApiClient } from '../api/api-client';
 import { ApiError } from '../api/api-error';
+import { discardChartTimers, setupUser } from '../test-support/chart-timers';
 import { fakeClient, withClient } from '../test-support/fake-client';
 import {
   DESIGN,
@@ -11,7 +12,7 @@ import {
   SECOND_PROJECT,
   SECOND_PROJECT_SUMMARY,
 } from '../test-support/fixtures';
-import { setNarrowWindow, setWideWindow } from '../test-support/window';
+import { setMediumWindow, setNarrowWindow, setWideWindow } from '../test-support/window';
 import { DashboardScreen } from './DashboardScreen';
 
 const NAME_EMPTY = 'El nombre no puede estar vacío';
@@ -41,6 +42,8 @@ async function renderScreen(overrides: Partial<ApiClient>) {
 }
 
 describe('DashboardScreen', () => {
+  discardChartTimers();
+
   beforeEach(setNarrowWindow);
 
   it('selects the first project and shows it under a picker on a narrow screen', async () => {
@@ -55,7 +58,7 @@ describe('DashboardScreen', () => {
 
   it('switches project from the sidebar on a wide screen', async () => {
     setWideWindow();
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderScreen({ listProjects: listing([PROJECT_SUMMARY, SECOND_PROJECT_SUMMARY]) });
 
     await user.press(await screen.findByRole('button', { name: /App de inventario/ }));
@@ -63,6 +66,18 @@ describe('DashboardScreen', () => {
     expect(await screen.findByRole('header', { name: 'App de inventario' })).toBeOnTheScreen();
     expect(screen.getByText('Control de bodegas')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Cambiar de proyecto' })).not.toBeOnTheScreen();
+  });
+
+  it('keeps the picker on top but shows the activities table between 900 and 1250 px (D-036)', async () => {
+    setMediumWindow();
+    await renderScreen({
+      listProjects: listing([PROJECT_SUMMARY, SECOND_PROJECT_SUMMARY]),
+      getIndicators: jest.fn(() => Promise.resolve(INDICATORS)),
+    });
+
+    expect(await screen.findByRole('button', { name: 'Cambiar de proyecto' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /App de inventario/ })).not.toBeOnTheScreen();
+    expect(await screen.findByRole('tab', { name: 'Indicadores' })).toBeSelected();
   });
 
   it('invites to create the first project when there are none', async () => {
@@ -76,7 +91,7 @@ describe('DashboardScreen', () => {
   });
 
   it('creates a project, reloads the list and selects the new project', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const listProjects = listing([PROJECT_SUMMARY], [PROJECT_SUMMARY, SECOND_PROJECT_SUMMARY]);
     const createProject = jest.fn(() => Promise.resolve(SECOND_PROJECT));
     await renderScreen({ listProjects, createProject });
@@ -101,7 +116,7 @@ describe('DashboardScreen', () => {
   });
 
   it('keeps the form open with the message of the API under the field that failed', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const createProject = jest.fn(() =>
       Promise.reject(new ApiError(400, [NAME_EMPTY], { name: [NAME_EMPTY] })),
     );
@@ -115,7 +130,7 @@ describe('DashboardScreen', () => {
   });
 
   it('closes the form without saving on "Cancelar"', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const updateProject = jest.fn();
     await renderScreen({ listProjects: listing([PROJECT_SUMMARY]), updateProject });
 
@@ -127,7 +142,7 @@ describe('DashboardScreen', () => {
   });
 
   it('edits the selected project and shows the saved values', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const renamed = { ...PROJECT, name: 'Portal de proveedores' };
     const projects = new Map(PROJECTS_BY_ID);
     const getProject = projectsById(projects);
@@ -151,7 +166,7 @@ describe('DashboardScreen', () => {
   });
 
   it('deletes the selected project after confirming and selects the next one', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const deleteProject = jest.fn(() => Promise.resolve());
     const getProject = projectsById();
     await renderScreen({
@@ -173,7 +188,7 @@ describe('DashboardScreen', () => {
   });
 
   it('keeps the confirmation open with the error when the deletion fails', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const deleteProject = jest.fn(() =>
       Promise.reject(new ApiError(404, ['Proyecto no encontrado'])),
     );
@@ -188,7 +203,7 @@ describe('DashboardScreen', () => {
   });
 
   it('reloads the project, its indicators and the list after an activity is saved (D-010)', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const recalculated = {
       ...INDICATORS.project.costPerformanceIndex,
       value: 1.5,
@@ -221,7 +236,7 @@ describe('DashboardScreen', () => {
   });
 
   it('keeps the project and its activities editable when the indicators answer 503', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const getIndicators = jest.fn(() =>
       Promise.reject(
         new ApiError(503, ['El servicio de cálculo de indicadores no está disponible']),
@@ -263,7 +278,7 @@ describe('DashboardScreen', () => {
   });
 
   it('offers to retry when the selected project cannot be loaded', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const getProject = jest
       .fn()
       .mockRejectedValueOnce(new ApiError(503, ['Servicio no disponible']))
