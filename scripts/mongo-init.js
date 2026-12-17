@@ -5,6 +5,10 @@
 // The documents follow the Mongoose schema of projects-service
 // (services/projects-service/src/projects/schemas): activities are embedded in their project
 // (D-003), statusDate is a YYYY-MM-DD string (D-004) and the timestamps are dates.
+//
+// The reference case below is a copy of packages/reference-case, the one the tests use (D-035).
+// mongosh runs this file on its own, without node_modules or a TypeScript build, so it cannot
+// import that package. If the reference case changes, change both.
 
 const DATABASE_NAME = process.env.MONGO_INITDB_DATABASE || 'evm';
 const PROJECTS = 'projects';

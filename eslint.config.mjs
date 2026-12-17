@@ -62,7 +62,12 @@ export default defineConfig(
     rules: { '@typescript-eslint/no-magic-numbers': 'off' },
   },
   {
-    files: ['**/*.spec.{ts,tsx}', '**/test/fixtures/**/*.ts', 'mobile/src/test-support/**/*.ts'],
+    files: [
+      '**/*.spec.{ts,tsx}',
+      '**/test/fixtures/**/*.ts',
+      'mobile/src/test-support/**/*.ts',
+      'packages/reference-case/src/**/*.ts',
+    ],
     rules: {
       // Tests compare against concrete values calculated by hand.
       '@typescript-eslint/no-magic-numbers': 'off',

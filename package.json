@@ -17,7 +17,7 @@
     "test": "npm run test --workspaces --if-present",
     "test:cov": "npm run test:cov --workspaces --if-present",
     "prepare": "husky",
-    "postinstall": "npm run build -w @evm-dashboard/contracts",
+    "postinstall": "npm run build -w @evm-dashboard/contracts && npm run build -w @evm-dashboard/reference-case",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write ."
   },

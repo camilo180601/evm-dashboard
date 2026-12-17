@@ -22,8 +22,8 @@ describe('projectMetrics', () => {
     const behind = {
       ...INDICATORS.project,
       costVariance: -3800,
-      estimateAtCompletion: { value: 67862.07, reason: null },
-      varianceAtCompletion: { value: -7862.07, reason: null },
+      estimateAtCompletion: { value: 67862.07, label: null, reason: null, reasonLabel: null },
+      varianceAtCompletion: { value: -7862.07, label: null, reason: null, reasonLabel: null },
     };
 
     const byAbbreviation = new Map(
@@ -37,7 +37,12 @@ describe('projectMetrics', () => {
   it('says "No aplica" with the reason of the API when a forecast has no value', () => {
     const withoutCost = {
       ...INDICATORS.project,
-      estimateAtCompletion: { value: null, reason: UndefinedIndicatorReason.NO_ACTUAL_COST },
+      estimateAtCompletion: {
+        value: null,
+        label: 'No aplica',
+        reason: UndefinedIndicatorReason.NO_ACTUAL_COST,
+        reasonLabel: 'Sin costo real (AC = 0)',
+      },
     };
 
     expect(projectMetrics(withoutCost)[6]).toEqual({

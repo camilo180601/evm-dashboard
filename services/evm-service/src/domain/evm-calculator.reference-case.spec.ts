@@ -4,12 +4,7 @@ import {
   type EvmIndicators,
   SchedulePerformanceStatus,
 } from '@evm-dashboard/contracts';
-import {
-  DESIGN_ACTIVITY,
-  DEVELOPMENT_ACTIVITY,
-  REFERENCE_CASE_ACTIVITIES,
-  TESTING_ACTIVITY,
-} from '../../test/fixtures/evm-activities';
+import { DESIGN, DEVELOPMENT, REFERENCE_ACTIVITIES, TESTING } from '@evm-dashboard/reference-case';
 import {
   type IndicatorName,
   type PerformanceIndexName,
@@ -39,7 +34,7 @@ interface ExpectedActivity {
 const EXPECTED_ACTIVITIES: ExpectedActivity[] = [
   {
     description: 'Design (BAC 10000, planned 50 %, actual 60 %, AC 4800): ahead and under budget',
-    activity: DESIGN_ACTIVITY,
+    activity: DESIGN,
     rows: [
       { indicator: 'PV', formula: '0.50 × 10000', expected: 5000 },
       { indicator: 'EV', formula: '0.60 × 10000', expected: 6000 },
@@ -54,7 +49,7 @@ const EXPECTED_ACTIVITIES: ExpectedActivity[] = [
   {
     description:
       'Development (BAC 20000, planned 50 %, actual 40 %, AC 8000): behind schedule, on budget',
-    activity: DEVELOPMENT_ACTIVITY,
+    activity: DEVELOPMENT,
     rows: [
       { indicator: 'PV', formula: '0.50 × 20000', expected: 10000 },
       { indicator: 'EV', formula: '0.40 × 20000', expected: 8000 },
@@ -69,7 +64,7 @@ const EXPECTED_ACTIVITIES: ExpectedActivity[] = [
   {
     description:
       'Testing (BAC 30000, planned 50 %, actual 50 %, AC 20000): on schedule, over budget',
-    activity: TESTING_ACTIVITY,
+    activity: TESTING,
     rows: [
       { indicator: 'PV', formula: '0.50 × 30000', expected: 15000 },
       { indicator: 'EV', formula: '0.50 × 30000', expected: 15000 },
@@ -103,10 +98,10 @@ const EXPECTED_PROJECT: ExpectedIndicator<ProjectIndicatorName>[] = [
 type ReferenceScope = 'Design' | 'Development' | 'Testing' | 'Project';
 
 const CALCULATE_SCOPE: Record<ReferenceScope, () => EvmIndicators> = {
-  Design: () => calculateActivityIndicators(DESIGN_ACTIVITY),
-  Development: () => calculateActivityIndicators(DEVELOPMENT_ACTIVITY),
-  Testing: () => calculateActivityIndicators(TESTING_ACTIVITY),
-  Project: () => calculateProjectIndicators(REFERENCE_CASE_ACTIVITIES),
+  Design: () => calculateActivityIndicators(DESIGN),
+  Development: () => calculateActivityIndicators(DEVELOPMENT),
+  Testing: () => calculateActivityIndicators(TESTING),
+  Project: () => calculateProjectIndicators(REFERENCE_ACTIVITIES),
 };
 
 interface ExpectedInterpretation {
@@ -166,7 +161,7 @@ describe('EVM calculation of the reference case (docs/evm/reference-case.md)', (
 
   describe('Project consolidated by sums', () => {
     it.each(EXPECTED_PROJECT)('$indicator = $expected ($formula)', ({ indicator, expected }) => {
-      const project = calculateProjectIndicators(REFERENCE_CASE_ACTIVITIES);
+      const project = calculateProjectIndicators(REFERENCE_ACTIVITIES);
 
       expect(READ_PROJECT_INDICATOR[indicator](project)).toBe(expected);
     });
@@ -197,25 +192,25 @@ describe('EVM calculation of the reference case (docs/evm/reference-case.md)', (
 
   describe('calculateEvm', () => {
     it('returns the indicators of every activity in input order, identified by id', () => {
-      const result = calculateEvm(REFERENCE_CASE_ACTIVITIES);
+      const result = calculateEvm(REFERENCE_ACTIVITIES);
 
       expect(result.activities.map((activity) => activity.id)).toEqual([
-        'design',
-        'development',
-        'testing',
+        DESIGN.id,
+        DEVELOPMENT.id,
+        TESTING.id,
       ]);
     });
 
     it('returns, for each activity, the same indicators as calculateActivityIndicators', () => {
-      const result = calculateEvm(REFERENCE_CASE_ACTIVITIES);
+      const result = calculateEvm(REFERENCE_ACTIVITIES);
 
-      expect(result.activities).toEqual(REFERENCE_CASE_ACTIVITIES.map(calculateActivityIndicators));
+      expect(result.activities).toEqual(REFERENCE_ACTIVITIES.map(calculateActivityIndicators));
     });
 
     it('returns the same project indicators as calculateProjectIndicators', () => {
-      const result = calculateEvm(REFERENCE_CASE_ACTIVITIES);
+      const result = calculateEvm(REFERENCE_ACTIVITIES);
 
-      expect(result.project).toEqual(calculateProjectIndicators(REFERENCE_CASE_ACTIVITIES));
+      expect(result.project).toEqual(calculateProjectIndicators(REFERENCE_ACTIVITIES));
     });
   });
 });
