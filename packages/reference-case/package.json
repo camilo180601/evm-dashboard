@@ -1,6 +1,6 @@
 {
   "name": "@evm-dashboard/reference-case",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Inputs and expected indicators of docs/evm/reference-case.md, shared by the tests of every workspace",
   "main": "dist/index.js",
@@ -12,6 +12,6 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@evm-dashboard/contracts": "^1.0.0"
+    "@evm-dashboard/contracts": "^1.0.1"
   }
 }
