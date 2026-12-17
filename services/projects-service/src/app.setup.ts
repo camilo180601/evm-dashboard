@@ -1,5 +1,8 @@
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import { HttpAdapterHost } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { errorMessages } from './common/error-messages';
+import { UnexpectedErrorFilter } from './common/unexpected-error.filter';
 import { validationException } from './common/validation-error-body';
 
 export const OPENAPI_PATH = 'api-docs';
@@ -22,6 +25,8 @@ function corsOrigins(): string[] {
 /** Global configuration shared by main.ts and the integration tests. */
 export function configureApp(app: INestApplication): void {
   app.enableCors({ origin: corsOrigins() });
+  const { httpAdapter } = app.get(HttpAdapterHost);
+  app.useGlobalFilters(new UnexpectedErrorFilter(httpAdapter, errorMessages.unexpected));
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
