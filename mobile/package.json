@@ -1,6 +1,6 @@
 {
   "name": "@evm-dashboard/mobile",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "EVM dashboard for project leaders (iOS, Android and web with Expo)",
   "main": "index.ts",
@@ -13,7 +13,7 @@
     "test:cov": "jest --coverage"
   },
   "dependencies": {
-    "@evm-dashboard/contracts": "^0.1.0",
+    "@evm-dashboard/contracts": "^1.0.0",
     "@expo/metro-runtime": "~58.0.19",
     "expo": "~58.1.3",
     "expo-linear-gradient": "~58.0.4",
@@ -28,7 +28,7 @@
     "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@evm-dashboard/reference-case": "^0.1.0",
+    "@evm-dashboard/reference-case": "^1.0.0",
     "@testing-library/react-native": "^14.1.1",
     "@types/react": "~19.3.0",
     "jest-expo": "^58.0.16",
