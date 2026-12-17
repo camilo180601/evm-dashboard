@@ -538,3 +538,38 @@ Claude los resolvió sin consultar, con las reglas ya decididas y lo que pidió 
   - gifted-charts 1.4.83 importa `tslib` sin declararlo.
 
   En local funcionaban de casualidad, porque npm sube todo a la raíz de `node_modules`.
+
+## D-032 — Tabla de actividades con dos vistas (2026-12-16)
+- **Contexto:** en la revisión como evaluador, Claude encontró que la tabla de actividades corta las columnas de CPI y SPI entre 900 y 1521 px de ancho (punto 2) y que solo muestra CPI y SPI por actividad, cuando el enunciado pide los ocho indicadores por actividad (punto 3).
+- **Opciones:** Claude reportó los dos problemas sin proponer opciones. El candidato decidió directamente.
+- **Recomendación de Claude:** ninguna.
+- **Decisión del candidato:** «Punto 3, la tabla: dos vistas con pestañas. "Indicadores", que se ve por defecto, con nombre, PV, EV, AC, CV, SV, CPI, SPI, EAC y VAC. "Datos", con nombre, BAC, % planificado, % real y AC. Las dos tienen las acciones de editar y eliminar y anchos flexibles. Así se ven los ocho indicadores que pide el enunciado y la tabla cabe desde 900 px, lo que resuelve el punto 2. En el teléfono, cada tarjeta muestra los ocho indicadores en una grilla compacta.»
+
+## D-033 — Si un indicador está definido se decide sobre el valor redondeado (2026-12-16)
+- **Contexto:** D-008 decide el estado de CPI y SPI sobre el valor redondeado, pero si un indicador está definido se decidía sobre el valor sin redondear. Un AC de 0,004 se mostraba como 0,00 y aun así el CPI tenía valor; un CPI de 0,002 se mostraba como 0,00 y el EAC salía enorme (punto 8 de la revisión).
+- **Opciones:** Claude reportó la inconsistencia sin proponer opciones. El candidato decidió directamente.
+- **Recomendación de Claude:** ninguna.
+- **Decisión del candidato:** «Punto 8: aplico el mismo principio de D-008, lo que se ve manda. Si un índice o monto redondeado da 0, se trata como 0 para decidir si los indicadores que dependen de él están definidos. Con CPI redondeado en 0,00, EAC y VAC no aplican; con PV redondeado en 0,00, el SPI sigue la regla de PV = 0.»
+
+## D-034 — Textos de las causas y de EAC y VAC sin valor desde el API (2026-12-16)
+- **Contexto:** el API devolvía el texto en español del estado de CPI y SPI (`label`, D-008), pero la app tenía sus propios textos para las causas (`reason`) y para "No aplica" en EAC y VAC (punto 9 de la revisión).
+- **Opciones:** Claude reportó la duplicación sin proponer opciones. El candidato decidió directamente.
+- **Recomendación de Claude:** ninguna.
+- **Decisión del candidato:** «Punto 9: los textos de interpretación vienen del API, como pide D-008. Agrega una etiqueta en español para cada causa y para EAC y VAC cuando no tienen valor, y la app solo los muestra.»
+
+## D-035 — Una sola copia del caso de referencia para las pruebas (2026-12-16)
+- **Contexto:** el caso de referencia estaba copiado en los fixtures de `evm-service`, de `projects-service` y de la app, y no había ninguna prueba con los dos servicios reales juntos (punto 10 de la revisión).
+- **Opciones:** Claude reportó los dos problemas sin proponer opciones. El candidato decidió directamente.
+- **Recomendación de Claude:** ninguna.
+- **Decisión del candidato:** «Punto 10: no hago la prueba con los dos servicios juntos, pero sí quita la duplicación de los datos del caso de referencia en los fixtures de los tests, dejándolos en un solo lugar compartido. mongo-init.js mantiene su copia porque corre en mongosh; documenta por qué.» Sobre la prueba con los dos servicios y el CI/CD (punto 19): «Esos dos los dejo como deuda conocida y los voy a explicar en la reflexión de AI_PROCESS.md.»
+- **Cómo se aplicó:** el lugar compartido es un paquete nuevo del monorepo, `packages/reference-case`, y no `packages/contracts`, que sigue teniendo solo tipos (D-015). Es dependencia de desarrollo de los dos servicios y de la app, así que no entra en las imágenes de producción.
+
+### Subcasos resueltos por Claude en `feature/backend-review-fixes` (2026-12-16)
+
+Claude los resolvió sin consultar, con las reglas ya decididas, y los dejó a revisión en el PR.
+
+- **Causa de EAC y VAC cuando el CPI se muestra como 0,00 pero EV > 0 (D-006 + D-033):** se reusa `NO_EARNED_VALUE`, la causa de la fila de D-006 "EAC y VAC cuando el CPI vale 0". Su texto es «Sin valor ganado frente al costo (CPI = 0)», que vale tanto para EV = 0 como para un CPI que redondea a 0.
+- **500 inesperado con el formato estándar (D-019 + D-031):** un error que no es una excepción HTTP, como MongoDB sin responder, respondía `{ statusCode: 500, message: 'Internal server error' }`, sin `error` y en inglés. Ahora un filtro global responde `{ statusCode, message, error }` con «Ocurrió un error inesperado. Intenta de nuevo en unos momentos.» en `projects-service` y deja el detalle en el log. `evm-service` hace lo mismo en inglés, como el resto de sus mensajes.
+- **Mensajes del framework que siguen en inglés:** el 400 de un cuerpo que no es JSON válido y el 404 de una ruta que no existe los genera NestJS. Traducirlos exigiría reconocer sus textos en inglés, así que se dejaron como están y se documentaron en `architecture.md`.
+- **Configuración validada al arrancar:** si `EVM_SERVICE_TIMEOUT_MS` no es un número entero de milisegundos mayor que 0, `projects-service` no arranca, en lugar de usar un timeout inválido sin avisar.
+- **Un 200 de `evm-service` que no es JSON:** se trata como una respuesta fuera del contrato (D-021): 500 y detalle en el log.

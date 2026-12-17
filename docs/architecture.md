@@ -73,6 +73,8 @@ El monorepo usa npm workspaces ([D-015](ai/decisions-log.md)). Todos los Dockerf
 - El cálculo vive en un **dominio puro** (TypeScript sin dependencias de NestJS ni de MongoDB), y es el único lugar del sistema con lógica EVM. El frontend no calcula nada. El dominio aplica estas reglas:
   - Calcula con precisión completa y redondea a 2 decimales una sola vez, al final ([D-007](ai/decisions-log.md)).
   - Decide el estado de CPI y SPI (por encima, igual o por debajo de 1) sobre el valor ya redondeado. Esto crea una banda implícita de ±0.005: un CPI de 1.004 se muestra como 1.00 y se interpreta como "En presupuesto" ([D-008](ai/decisions-log.md)).
+  - Decide también sobre el valor redondeado si un indicador está definido: un AC o un PV que se muestran como 0,00 cuentan como 0, y un CPI que se muestra como 0,00 deja EAC y VAC sin valor ([D-033](ai/decisions-log.md)).
+  - Devuelve en español el texto de cada estado (`label`), de cada causa (`reasonLabel`) y de EAC y VAC cuando no tienen valor ("No aplica"). La app solo los muestra ([D-034](ai/decisions-log.md)).
   - Cuando un indicador no se puede calcular, devuelve `null` con un estado y una causa explícitos, nunca `Infinity` ni `NaN` ([D-006](ai/decisions-log.md)).
   - Consolida el proyecto sumando BAC, PV, EV y AC, y calcula el EAC del proyecto como ΣBAC / CPI del proyecto ([D-009](ai/decisions-log.md)).
 
@@ -80,31 +82,37 @@ El monorepo usa npm workspaces ([D-015](ai/decisions-log.md)). Todos los Dockerf
 
 Contiene los tipos de la petición y la respuesta de `POST /evm/calculations`, y los enums de estado y de causa. No contiene lógica. Lo usan los dos servicios, así el contrato no se duplica ([D-001](ai/decisions-log.md)).
 
+### packages/reference-case
+
+Contiene el caso de referencia de [`docs/evm/reference-case.md`](evm/reference-case.md) como datos: el proyecto, sus tres actividades y los indicadores esperados. Es la única copia que usan las pruebas de los dos servicios y de la app; solo es dependencia de desarrollo, así que no entra en las imágenes de producción. `scripts/mongo-init.js` mantiene su propia copia porque corre en mongosh, que no puede importar paquetes del monorepo ([D-035](ai/decisions-log.md)).
+
 ## API pública de projects-service
 
-Todos los errores usan el formato estándar de NestJS `{ statusCode, message, error }` ([D-019](ai/decisions-log.md)). Los 400 de validación del cuerpo traen además `errors`, con los mensajes en español de cada campo que falló, por ejemplo `{ "statusDate": ["La fecha de corte debe tener el formato AAAA-MM-DD"] }`; `message` lleva los mismos mensajes en una lista ([D-031](ai/decisions-log.md)). Así la app marca el campo que falla sin conocer ninguna regla. Un id que no es un ObjectId de 24 caracteres hexadecimales responde 400 con un mensaje que nombra el parámetro, no 404 ([D-020](ai/decisions-log.md)). Los campos desconocidos en el cuerpo responden 400. En las rutas de actividades, el 404 distingue si falta el proyecto o si falta la actividad dentro de un proyecto que sí existe.
+Todos los errores usan el formato estándar de NestJS `{ statusCode, message, error }` ([D-019](ai/decisions-log.md)). Los 400 de validación del cuerpo traen además `errors`, con los mensajes en español de cada campo que falló, por ejemplo `{ "statusDate": ["La fecha de corte debe tener el formato AAAA-MM-DD"] }`; `message` lleva los mismos mensajes en una lista ([D-031](ai/decisions-log.md)). Así la app marca el campo que falla sin conocer ninguna regla. Un id que no es un ObjectId de 24 caracteres hexadecimales responde 400 con un mensaje que nombra el parámetro, no 404 ([D-020](ai/decisions-log.md)). Los campos desconocidos en el cuerpo responden 400. En las rutas de actividades, el 404 distingue si falta el proyecto o si falta la actividad dentro de un proyecto que sí existe. Los mensajes de 404, 500 y 503 también están en español. Cualquier endpoint puede responder 500 ante un error inesperado, por ejemplo si MongoDB no responde: el cuerpo sigue el formato estándar con un mensaje en español y el detalle queda en el log.
+
+Dos respuestas las genera NestJS antes de llegar a la aplicación y siguen en inglés: el 400 de un cuerpo que no es JSON válido y el 404 de una ruta que no existe.
 
 | Método y ruta | Éxito | Errores | Qué hace |
 |---|---|---|---|
-| `POST /projects` | 201 | 400 | Crea un proyecto sin actividades. `name` y `statusDate` (YYYY-MM-DD) son obligatorios; `description` es opcional. |
-| `GET /projects` | 200 | — | Lista los proyectos, el más reciente primero, con `activityCount` en lugar de las actividades y sin indicadores. |
-| `GET /projects/:projectId` | 200 | 400, 404 | Devuelve el proyecto con las entradas de sus actividades, sin indicadores. |
-| `PATCH /projects/:projectId` | 200 | 400, 404 | Cambia solo los campos enviados. `name` y `statusDate` se pueden omitir pero no enviar como `null`; `description: null` la borra. |
-| `DELETE /projects/:projectId` | 204 | 400, 404 | Borra el proyecto con sus actividades embebidas. |
-| `POST /projects/:projectId/activities` | 201 | 400, 404 | Agrega una actividad con sus entradas EVM: `name`, `budgetAtCompletion` (> 0), `plannedPercent` y `actualPercent` (0 a 100) y `actualCost` (≥ 0). Responde con la actividad y su `id`. |
-| `PATCH /projects/:projectId/activities/:activityId` | 200 | 400, 404 | Cambia solo los campos enviados, con las mismas reglas; ninguno se puede enviar como `null`. Responde con la actividad. |
-| `DELETE /projects/:projectId/activities/:activityId` | 204 | 400, 404 | Quita la actividad del proyecto. |
+| `POST /projects` | 201 | 400, 500 | Crea un proyecto sin actividades. `name` y `statusDate` (YYYY-MM-DD) son obligatorios; `description` es opcional. |
+| `GET /projects` | 200 | 500 | Lista los proyectos, el más reciente primero, con `activityCount` en lugar de las actividades y sin indicadores. |
+| `GET /projects/:projectId` | 200 | 400, 404, 500 | Devuelve el proyecto con las entradas de sus actividades, sin indicadores. |
+| `PATCH /projects/:projectId` | 200 | 400, 404, 500 | Cambia solo los campos enviados. `name` y `statusDate` se pueden omitir pero no enviar como `null`; `description: null` la borra. |
+| `DELETE /projects/:projectId` | 204 | 400, 404, 500 | Borra el proyecto con sus actividades embebidas. |
+| `POST /projects/:projectId/activities` | 201 | 400, 404, 500 | Agrega una actividad con sus entradas EVM: `name`, `budgetAtCompletion` (> 0), `plannedPercent` y `actualPercent` (0 a 100) y `actualCost` (≥ 0). Responde con la actividad y su `id`. |
+| `PATCH /projects/:projectId/activities/:activityId` | 200 | 400, 404, 500 | Cambia solo los campos enviados, con las mismas reglas; ninguno se puede enviar como `null`. Responde con la actividad. |
+| `DELETE /projects/:projectId/activities/:activityId` | 204 | 400, 404, 500 | Quita la actividad del proyecto. |
 | `GET /projects/:projectId/indicators` | 200 | 400, 404, 500, 503 | Devuelve los indicadores de cada actividad (junto con sus entradas) y los consolidados del proyecto, calculados por `evm-service` en cada lectura ([D-010](ai/decisions-log.md), [D-018](ai/decisions-log.md)). |
 
 ### Errores entre servicios
 
-`projects-service` llama a `evm-service` con `fetch` nativo, un timeout de `EVM_SERVICE_TIMEOUT_MS` (3000 ms por defecto) y sin reintentos ([D-022](ai/decisions-log.md)). El timeout cubre también la lectura del cuerpo de la respuesta.
+`projects-service` llama a `evm-service` con `fetch` nativo, un timeout de `EVM_SERVICE_TIMEOUT_MS` (3000 ms por defecto) y sin reintentos ([D-022](ai/decisions-log.md)). El timeout cubre también la lectura del cuerpo de la respuesta. Si `EVM_SERVICE_TIMEOUT_MS` no es un número entero de milisegundos mayor que 0, el servicio no arranca.
 
 | Lo que hace `evm-service` | Lo que responde `projects-service` |
 |---|---|
 | Responde 200 con todas las actividades pedidas | 200 con los indicadores |
 | No responde, cierra la conexión, supera el timeout o responde 5xx | 503 con un mensaje que explica que los indicadores no están disponibles por ahora |
-| Responde 400, cualquier otro código o un resultado al que le falta una actividad | 500, con el detalle en el log, porque es un error entre los dos servicios y no algo que el usuario pueda corregir ([D-021](ai/decisions-log.md)) |
+| Responde 400, cualquier otro código, un 200 que no es JSON o un resultado al que le falta una actividad | 500, con el detalle en el log, porque es un error entre los dos servicios y no algo que el usuario pueda corregir ([D-021](ai/decisions-log.md)) |
 
 Solo los indicadores dependen de `evm-service`: si está caído, el CRUD de proyectos y actividades sigue funcionando.
 
@@ -135,10 +143,10 @@ CORS acepta los orígenes de `CORS_ORIGINS`, separados por comas; por defecto, `
       "earnedValue": 6000,
       "costVariance": 1200,
       "scheduleVariance": 1000,
-      "costPerformanceIndex": { "value": 1.25, "status": "UNDER_BUDGET", "label": "Bajo presupuesto", "reason": null },
-      "schedulePerformanceIndex": { "value": 1.2, "status": "AHEAD", "label": "Adelantado", "reason": null },
-      "estimateAtCompletion": { "value": 8000, "reason": null },
-      "varianceAtCompletion": { "value": 2000, "reason": null }
+      "costPerformanceIndex": { "value": 1.25, "status": "UNDER_BUDGET", "label": "Bajo presupuesto", "reason": null, "reasonLabel": null },
+      "schedulePerformanceIndex": { "value": 1.2, "status": "AHEAD", "label": "Adelantado", "reason": null, "reasonLabel": null },
+      "estimateAtCompletion": { "value": 8000, "label": null, "reason": null, "reasonLabel": null },
+      "varianceAtCompletion": { "value": 2000, "label": null, "reason": null, "reasonLabel": null }
     }
   ],
   "project": {
@@ -148,10 +156,10 @@ CORS acepta los orígenes de `CORS_ORIGINS`, separados por comas; por defecto, `
     "actualCost": 32800,
     "costVariance": -3800,
     "scheduleVariance": -1000,
-    "costPerformanceIndex": { "value": 0.88, "status": "OVER_BUDGET", "label": "Sobre presupuesto", "reason": null },
-    "schedulePerformanceIndex": { "value": 0.97, "status": "BEHIND", "label": "Atrasado", "reason": null },
-    "estimateAtCompletion": { "value": 67862.07, "reason": null },
-    "varianceAtCompletion": { "value": -7862.07, "reason": null }
+    "costPerformanceIndex": { "value": 0.88, "status": "OVER_BUDGET", "label": "Sobre presupuesto", "reason": null, "reasonLabel": null },
+    "schedulePerformanceIndex": { "value": 0.97, "status": "BEHIND", "label": "Atrasado", "reason": null, "reasonLabel": null },
+    "estimateAtCompletion": { "value": 67862.07, "label": null, "reason": null, "reasonLabel": null },
+    "varianceAtCompletion": { "value": -7862.07, "label": null, "reason": null, "reasonLabel": null }
   }
 }
 ```
@@ -160,9 +168,18 @@ CORS acepta los orígenes de `CORS_ORIGINS`, separados por comas; por defecto, `
 
 - Estados de CPI: `UNDER_BUDGET`, `ON_BUDGET`, `OVER_BUDGET` y `NOT_APPLICABLE`.
 - Estados de SPI: `AHEAD`, `ON_SCHEDULE`, `BEHIND` y `NOT_APPLICABLE`.
-- Causas (`reason`) cuando un valor es `null`: `NO_ACTUAL_COST`, `NO_PLANNED_VALUE`, `NO_EARNED_VALUE` y `NO_ACTIVITIES`.
+- Causas (`reason`) cuando un valor es `null`, con su texto en `reasonLabel` ([D-034](ai/decisions-log.md)):
 
-`status` no depende de `value`: un índice puede valer `null` y tener un estado distinto de `NOT_APPLICABLE`. El frontend lee `status` y no lo deduce de `value` ([D-006](ai/decisions-log.md)). Cuando el SPI es indefinido, el estado del cronograma sale del signo del SV ya redondeado. Cuando el CPI es indefinido, el estado de costo es siempre `NOT_APPLICABLE`.
+| `reason` | `reasonLabel` |
+|---|---|
+| `NO_ACTUAL_COST` | Sin costo real (AC = 0) |
+| `NO_PLANNED_VALUE` | Sin valor planificado (PV = 0) |
+| `NO_EARNED_VALUE` | Sin valor ganado frente al costo (CPI = 0) |
+| `NO_ACTIVITIES` | El proyecto no tiene actividades |
+
+EAC y VAC sin valor llevan `label: "No aplica"`; con valor, `label` es `null`.
+
+`status` no depende de `value`: un índice puede valer `null` y tener un estado distinto de `NOT_APPLICABLE`. El frontend lee `status` y no lo deduce de `value` ([D-006](ai/decisions-log.md)). Cuando el SPI es indefinido, el estado del cronograma sale del signo del SV ya redondeado. Cuando el CPI es indefinido, el estado de costo es siempre `NOT_APPLICABLE`. En la tabla, "= 0" se refiere al valor ya redondeado a 2 decimales ([D-033](ai/decisions-log.md)): un AC de 0,004 cuenta como AC = 0, y un CPI de 0,002 cuenta como CPI = 0.
 
 | Situación | `value` | `status` | `reason` |
 |---|---|---|---|
