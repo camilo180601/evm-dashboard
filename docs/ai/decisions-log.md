@@ -573,3 +573,18 @@ Claude los resolvió sin consultar, con las reglas ya decididas, y los dejó a r
 - **Mensajes del framework que siguen en inglés:** el 400 de un cuerpo que no es JSON válido y el 404 de una ruta que no existe los genera NestJS. Traducirlos exigiría reconocer sus textos en inglés, así que se dejaron como están y se documentaron en `architecture.md`.
 - **Configuración validada al arrancar:** si `EVM_SERVICE_TIMEOUT_MS` no es un número entero de milisegundos mayor que 0, `projects-service` no arranca, en lugar de usar un timeout inválido sin avisar.
 - **Un 200 de `evm-service` que no es JSON:** se trata como una respuesta fuera del contrato (D-021): 500 y detalle en el log.
+
+## D-036 — Ancho desde el que se muestra la barra lateral (2026-12-16)
+- **Contexto:** D-032 suponía que, con anchos flexibles, la tabla de actividades cabe desde 900 px. Claude la midió en Chrome, con el backend real: a 900 px, con la barra lateral de 280 px, la tabla tiene 588 px, y sus 11 columnas (nombre, ocho indicadores con las insignias de CPI y SPI, y las acciones) necesitan unos 850 px. Las cifras se partían en dos líneas y las insignias se montaban unas sobre otras. Con la barra lateral, la tabla se ve bien desde unos 1250 px.
+- **Opciones:** A) Barra lateral desde 1250 px: entre 900 y 1250 px, el selector de proyecto va arriba, como en el teléfono, y la tabla ocupa todo el ancho. B) Mantener la barra lateral desde 900 px y dejar que la vista "Indicadores" se desplace hacia los lados entre 900 y unos 1250 px, con un ancho mínimo por columna para que las cifras no se partan. C) Tabla y barra lateral desde 1250 px; por debajo, las tarjetas. D) Insignias compactas, solo con ícono y valor; por el cálculo de Claude, sin la barra lateral seguiría sin caber a 900 px.
+- **Recomendación de Claude:** A, porque respeta la decisión de D-032: la tabla se ve desde 900 px con los ocho indicadores y sin desplazamiento lateral. El costo es que la barra lateral solo aparece desde 1250 px.
+- **Decisión del candidato:** «Sidebar from 1250 (Recommended)». La eligió en el diálogo de opciones, sin agregar una razón.
+
+### Subcasos de D-032 y D-036 resueltos por Claude en `feature/app-review-fixes` (2026-12-16)
+
+Claude los resolvió sin consultar, con las reglas ya decididas, y los dejó a revisión en el PR.
+
+- **Para caber a 900 px, la tabla usa la fuente pequeña** (12 px, la de los encabezados) en las cifras y las insignias. A 14 px, los siete montos con decimales, como `-5.454,55`, no caben en 868 px. El nombre de la actividad y las tarjetas del teléfono conservan la fuente normal. Las acciones van una sobre otra para ahorrar ancho. Se verificó en Chrome a 900, 1250 y 500 px, con un nombre largo y una actividad sin costo real.
+- **Si los indicadores fallan, la tabla muestra solo la vista "Datos", sin pestañas** (D-018). Una pestaña "Indicadores" sin valores no aporta nada, y el aviso de "Indicadores no disponibles" ya está en el panel.
+- **Mientras se recalculan, una sola celda "Calculando…" ocupa el lugar de los ocho indicadores de cada fila** (D-010), en lugar de repetir el texto ocho veces.
+- **AC aparece en las dos vistas, como lo decidió el candidato:** en "Indicadores" es la base de CV, CPI y EAC, y en "Datos" es una entrada.
