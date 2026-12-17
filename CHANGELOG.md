@@ -2,6 +2,14 @@
 
 Todos los cambios relevantes del proyecto. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.0.1] — 2026-12-16
+
+Versión de documentación: no cambia el código ni el comportamiento de los servicios ni de la app.
+
+### Cambiado
+
+- `AI_PROCESS.md` completa el registro de prompts hasta el cierre de la entrega: los mensajes del chat de Claude que faltaban y los prompts de Claude Code que se registraron después del release 1.0.0.
+
 ## [1.0.0] — 2026-12-16
 
 Primera versión: dashboard de Valor Ganado (EVM) con dos servicios NestJS, MongoDB y una app Expo que corre en iOS, Android y web.
@@ -36,4 +44,5 @@ Primera versión: dashboard de Valor Ganado (EVM) con dos servicios NestJS, Mong
 - No hay pipeline de CI/CD.
 - El 400 de un cuerpo que no es JSON válido y el 404 de una ruta inexistente los genera NestJS y siguen en inglés.
 
+[1.0.1]: https://github.com/camilo180601/evm-dashboard/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/camilo180601/evm-dashboard/releases/tag/v1.0.0
