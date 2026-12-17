@@ -1,0 +1,88 @@
+# The whole project with one command: docker compose up --build
+# Works unchanged with podman compose. Every host port and URL can be overridden in .env.
+name: evm-dashboard
+
+services:
+  mongo:
+    build:
+      context: .
+      dockerfile: docker/mongo/Dockerfile
+    environment:
+      MONGO_INITDB_DATABASE: ${MONGODB_DATABASE:-evm}
+    ports:
+      - '${MONGO_PORT:-27017}:27017'
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      # Through the container hostname, not localhost: while the init script runs, mongod only
+      # listens on localhost, and the services must not start until it is done.
+      test:
+        [
+          'CMD-SHELL',
+          'mongosh --quiet --host "$$HOSTNAME" --eval "quit(db.adminCommand({ ping: 1 }).ok ? 0 : 1)"',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  evm-service:
+    build:
+      context: .
+      dockerfile: services/evm-service/Dockerfile
+    environment:
+      EVM_SERVICE_PORT: 3001
+    ports:
+      - '${EVM_SERVICE_PORT:-3001}:3001'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3001/health']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  projects-service:
+    build:
+      context: .
+      dockerfile: services/projects-service/Dockerfile
+    environment:
+      PROJECTS_SERVICE_PORT: 3000
+      MONGODB_URI: mongodb://mongo:27017/${MONGODB_DATABASE:-evm}
+      EVM_SERVICE_URL: http://evm-service:3001
+      EVM_SERVICE_TIMEOUT_MS: ${EVM_SERVICE_TIMEOUT_MS:-3000}
+      # The browser calls the API from the web app, so its origin must be allowed.
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+    ports:
+      - '${PROJECTS_SERVICE_PORT:-3000}:3000'
+    depends_on:
+      mongo:
+        condition: service_healthy
+      evm-service:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3000/health']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      dockerfile: mobile/Dockerfile
+      args:
+        # Written into the bundle at build time: where the browser reaches projects-service.
+        EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-http://localhost:3000}
+    ports:
+      - '${WEB_PORT:-8080}:8080'
+    depends_on:
+      projects-service:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:8080/']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  mongo-data:

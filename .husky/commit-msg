@@ -1,0 +1,15 @@
+ALLOWED_VERBS='Add|Fix|Update|Remove|Refactor|Implement|Configure|Document|Test|Bump|Merge|Release'
+SUBJECT=$(head -n 1 "$1")
+
+if ! printf '%s' "$SUBJECT" | grep -Eq "^($ALLOWED_VERBS) [^[:space:]]"; then
+  echo "Invalid commit message: \"$SUBJECT\"" >&2
+  echo "The subject must start with an imperative English verb with an initial capital, followed by a description:" >&2
+  echo "  $(printf '%s' "$ALLOWED_VERBS" | sed 's/|/, /g')" >&2
+  echo "Example: Add EVM calculation service" >&2
+  exit 1
+fi
+
+if printf '%s' "$SUBJECT" | grep -Eq '\.$'; then
+  echo "Invalid commit message: the subject must not end with a period." >&2
+  exit 1
+fi

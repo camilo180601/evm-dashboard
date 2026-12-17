@@ -1,0 +1,14 @@
+# The build context is the repository root (D-015); only sources and manifests go in.
+**/node_modules
+**/dist
+**/coverage
+**/.expo
+**/web-build
+**/*.tsbuildinfo
+.git
+.husky
+.claude
+docs
+.env
+.env.*
+**/.DS_Store
