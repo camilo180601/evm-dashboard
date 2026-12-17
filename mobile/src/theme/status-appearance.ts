@@ -1,8 +1,5 @@
-import {
-  CostPerformanceStatus,
-  SchedulePerformanceStatus,
-  UndefinedIndicatorReason,
-} from '@evm-dashboard/contracts';
+import { CostPerformanceStatus, SchedulePerformanceStatus } from '@evm-dashboard/contracts';
+import { statusColors } from './tokens';
 
 /**
  * How each status returned by the API looks. The tone comes only from the status, never from the
@@ -36,27 +33,10 @@ const TONE_BY_STATUS: Record<PerformanceStatus, StatusTone> = {
 
 /** Icon, color and border differ, so the tone does not depend on color alone. */
 const APPEARANCE_BY_TONE: Record<StatusTone, ToneAppearance> = {
-  [StatusTone.GOOD]: { icon: '✓', color: '#166534', background: '#dcfce7', borderStyle: 'solid' },
-  [StatusTone.ON_TARGET]: {
-    icon: '=',
-    color: '#1e40af',
-    background: '#dbeafe',
-    borderStyle: 'solid',
-  },
-  [StatusTone.BAD]: { icon: '✗', color: '#991b1b', background: '#fee2e2', borderStyle: 'solid' },
-  [StatusTone.NOT_APPLICABLE]: {
-    icon: '⊘',
-    color: '#4b5563',
-    background: '#f3f4f6',
-    borderStyle: 'dashed',
-  },
-};
-
-const REASON_DESCRIPTIONS: Record<UndefinedIndicatorReason, string> = {
-  [UndefinedIndicatorReason.NO_ACTUAL_COST]: 'Sin costo real (AC = 0)',
-  [UndefinedIndicatorReason.NO_PLANNED_VALUE]: 'Sin valor planificado (PV = 0)',
-  [UndefinedIndicatorReason.NO_EARNED_VALUE]: 'Sin valor ganado (EV = 0)',
-  [UndefinedIndicatorReason.NO_ACTIVITIES]: 'El proyecto no tiene actividades',
+  [StatusTone.GOOD]: { icon: '✓', ...statusColors.good, borderStyle: 'solid' },
+  [StatusTone.ON_TARGET]: { icon: '=', ...statusColors.onTarget, borderStyle: 'solid' },
+  [StatusTone.BAD]: { icon: '✗', ...statusColors.bad, borderStyle: 'solid' },
+  [StatusTone.NOT_APPLICABLE]: { icon: '⊘', ...statusColors.notApplicable, borderStyle: 'dashed' },
 };
 
 export function toneOf(status: PerformanceStatus): StatusTone {
@@ -65,8 +45,4 @@ export function toneOf(status: PerformanceStatus): StatusTone {
 
 export function appearanceOf(status: PerformanceStatus): ToneAppearance {
   return APPEARANCE_BY_TONE[toneOf(status)];
-}
-
-export function describeReason(reason: UndefinedIndicatorReason): string {
-  return REASON_DESCRIPTIONS[reason];
 }

@@ -1,7 +1,7 @@
 import type { PerformanceIndex } from '@evm-dashboard/contracts';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatIndex } from '../theme/formatters';
-import { appearanceOf, describeReason, type PerformanceStatus } from '../theme/status-appearance';
+import { appearanceOf, type PerformanceStatus } from '../theme/status-appearance';
 import { fontSize, radius, spacing } from '../theme/tokens';
 
 interface StatusCardProps {
@@ -31,7 +31,7 @@ export function StatusCard({
     index.value === null
       ? `${abbreviation}: sin valor`
       : `${abbreviation} ${formatIndex(index.value)}`;
-  const reason = index.reason === null ? null : describeReason(index.reason);
+  const reason = index.reasonLabel;
 
   return (
     <View

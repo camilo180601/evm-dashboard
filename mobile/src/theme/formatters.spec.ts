@@ -1,4 +1,5 @@
-import { formatIndex, formatMoney, formatPercent } from './formatters';
+import { UndefinedIndicatorReason } from '@evm-dashboard/contracts';
+import { formatForecast, formatIndex, formatMoney, formatPercent } from './formatters';
 
 describe('formatMoney (es-CO, thousands separator and up to two decimals)', () => {
   it.each([
@@ -36,5 +37,35 @@ describe('formatPercent (es-CO money format plus a non-breaking space and %)', (
     [0, '0 %'],
   ])('formats %p as %p', (value, expected) => {
     expect(formatPercent(value)).toBe(expected);
+  });
+});
+
+describe('formatForecast', () => {
+  it('formats a forecast with value like money', () => {
+    expect(formatForecast({ value: -7862.07, label: null, reason: null, reasonLabel: null })).toBe(
+      '-7.862,07',
+    );
+  });
+
+  it('shows the label of the API when the forecast has no value (D-034)', () => {
+    expect(
+      formatForecast({
+        value: null,
+        label: 'No aplica',
+        reason: UndefinedIndicatorReason.NO_ACTUAL_COST,
+        reasonLabel: 'Sin costo real (AC = 0)',
+      }),
+    ).toBe('No aplica');
+  });
+
+  it('shows nothing rather than inventing a text when the API sends neither', () => {
+    expect(
+      formatForecast({
+        value: null,
+        label: null,
+        reason: UndefinedIndicatorReason.NO_ACTUAL_COST,
+        reasonLabel: null,
+      }),
+    ).toBe('');
   });
 });

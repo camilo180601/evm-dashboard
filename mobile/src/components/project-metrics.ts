@@ -1,18 +1,15 @@
 import type { Forecast, ProjectIndicators } from '@evm-dashboard/contracts';
-import { formatMoney } from '../theme/formatters';
-import { describeReason } from '../theme/status-appearance';
+import { formatForecast, formatMoney } from '../theme/formatters';
 
 export interface Metric {
   abbreviation: string;
   name: string;
   formula: string | null;
-  /** Formatted value, or "No aplica" when the API returned none. */
+  /** Formatted value, or the label of the API ("No aplica") when it returned none. */
   value: string;
-  /** Why there is no value, as the API explained it (D-006). */
+  /** Why there is no value, in the words of the API (D-034). */
   reason: string | null;
 }
-
-const NOT_APPLICABLE = 'No aplica';
 
 function amount(abbreviation: string, name: string, formula: string | null, value: number): Metric {
   return { abbreviation, name, formula, value: formatMoney(value), reason: null };
@@ -22,14 +19,14 @@ function forecast(
   abbreviation: string,
   name: string,
   formula: string,
-  { value, reason }: Forecast,
+  forecastValue: Forecast,
 ): Metric {
   return {
     abbreviation,
     name,
     formula,
-    value: value === null ? NOT_APPLICABLE : formatMoney(value),
-    reason: reason === null ? null : describeReason(reason),
+    value: formatForecast(forecastValue),
+    reason: forecastValue.reasonLabel,
   };
 }
 
