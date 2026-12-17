@@ -1,18 +1,21 @@
 /** Design tokens shared by every component, so no style repeats a raw number or color. */
 
+/** The white of surfaces and of the text over primary and danger buttons. */
+const WHITE = '#ffffff';
+
 /** The dark red of error texts and of the "bad" CPI and SPI status: one value, so both match. */
 const DARK_RED = '#991b1b';
 
 export const colors = {
   background: '#f8fafc',
-  surface: '#ffffff',
+  surface: WHITE,
   border: '#e2e8f0',
   text: '#0f172a',
   muted: '#64748b',
   primary: '#1d4ed8',
-  onPrimary: '#ffffff',
+  onPrimary: WHITE,
   danger: '#b91c1c',
-  onDanger: '#ffffff',
+  onDanger: WHITE,
   selected: '#eff6ff',
   overlay: 'rgba(15, 23, 42, 0.45)',
   transparent: 'transparent',
