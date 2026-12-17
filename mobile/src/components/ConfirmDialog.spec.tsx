@@ -2,13 +2,14 @@ import { render, screen } from '@testing-library/react-native';
 import { ConfirmDialog } from './ConfirmDialog';
 
 describe('ConfirmDialog', () => {
-  it('disables both buttons while the deletion runs', async () => {
+  it('disables both buttons and shows the pending label while the action runs', async () => {
     await render(
       <ConfirmDialog
         visible
-        title="Eliminar proyecto"
-        message="Se eliminará “Portal de clientes”."
-        confirmLabel="Eliminar"
+        title="Archivar proyecto"
+        message="Se archivará “Portal de clientes”."
+        confirmLabel="Archivar"
+        pendingLabel="Archivando…"
         pending
         error={null}
         onConfirm={jest.fn()}
@@ -16,7 +17,7 @@ describe('ConfirmDialog', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Eliminando…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Archivando…' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
   });
 });
