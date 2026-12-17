@@ -1,11 +1,12 @@
 import type { ValidationErrorResponse } from '@evm-dashboard/contracts';
-import { HttpStatus } from '@nestjs/common';
+import { HttpStatus, Logger } from '@nestjs/common';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import request from 'supertest';
 import type {
   ProjectResponseDto,
   ProjectSummaryDto,
 } from '../src/projects/dto/project-response.dto';
+import { ProjectsService } from '../src/projects/projects.service';
 import { createTestApp, type TestApp } from './support/create-test-app';
 
 type ErrorBody = ValidationErrorResponse;
@@ -175,7 +176,7 @@ describe('Projects API', () => {
       expect(response.status).toBe(HttpStatus.NOT_FOUND);
       expect(response.body).toEqual({
         statusCode: HttpStatus.NOT_FOUND,
-        message: `Project ${UNKNOWN_PROJECT_ID} not found`,
+        message: `No existe un proyecto con el id ${UNKNOWN_PROJECT_ID}`,
         error: 'Not Found',
       });
     });
@@ -216,6 +217,18 @@ describe('Projects API', () => {
 
       expect(response.status).toBe(HttpStatus.OK);
       expect((response.body as ProjectResponseDto).description).toBeNull();
+    });
+
+    it('responds 200 with the project unchanged when the body is empty', async () => {
+      const created = await createProject();
+
+      const response = await api().patch(`/projects/${created.id}`).send({});
+
+      expect(response.status).toBe(HttpStatus.OK);
+      expect(response.body).toEqual({
+        ...created,
+        updatedAt: expect.stringMatching(ISO_DATE_TIME) as unknown,
+      });
     });
 
     it('persists the change', async () => {
@@ -260,7 +273,9 @@ describe('Projects API', () => {
       const response = await api().patch(`/projects/${UNKNOWN_PROJECT_ID}`).send({ name: 'Nuevo' });
 
       expect(response.status).toBe(HttpStatus.NOT_FOUND);
-      expect((response.body as ErrorBody).message).toBe(`Project ${UNKNOWN_PROJECT_ID} not found`);
+      expect((response.body as ErrorBody).message).toBe(
+        `No existe un proyecto con el id ${UNKNOWN_PROJECT_ID}`,
+      );
     });
 
     it('responds 400 naming the parameter when the id is malformed', async () => {
@@ -291,7 +306,9 @@ describe('Projects API', () => {
       const response = await api().delete(`/projects/${UNKNOWN_PROJECT_ID}`);
 
       expect(response.status).toBe(HttpStatus.NOT_FOUND);
-      expect((response.body as ErrorBody).message).toBe(`Project ${UNKNOWN_PROJECT_ID} not found`);
+      expect((response.body as ErrorBody).message).toBe(
+        `No existe un proyecto con el id ${UNKNOWN_PROJECT_ID}`,
+      );
     });
 
     it('responds 400 naming the parameter when the id is malformed', async () => {
@@ -301,6 +318,28 @@ describe('Projects API', () => {
       expect((response.body as ErrorBody).message).toBe(
         'El parámetro projectId debe ser un id hexadecimal de 24 caracteres',
       );
+    });
+  });
+
+  describe('unexpected errors', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('responds 500 with the standard body in Spanish and logs the error', async () => {
+      const failure = new Error('MongoDB did not answer');
+      const loggedErrors = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+      jest.spyOn(testApp.app.get(ProjectsService), 'findAll').mockRejectedValue(failure);
+
+      const response = await api().get('/projects');
+
+      expect(response.status).toBe(HttpStatus.INTERNAL_SERVER_ERROR);
+      expect(response.body).toEqual({
+        statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+        message: 'Ocurrió un error inesperado. Intenta de nuevo en unos momentos.',
+        error: 'Internal Server Error',
+      });
+      expect(loggedErrors).toHaveBeenCalledWith(failure);
     });
   });
 
@@ -330,13 +369,14 @@ describe('Projects API', () => {
       const { paths } = response.body as OpenAPIObject;
       const documentedResponses = (path: string, method: 'get' | 'post' | 'patch' | 'delete') =>
         Object.keys(paths[path]?.[method]?.responses ?? {}).sort((a, b) => a.localeCompare(b));
+      const projectPath = '/projects/{projectId}';
 
       expect(response.status).toBe(HttpStatus.OK);
-      expect(documentedResponses('/projects', 'post')).toEqual(['201', '400']);
-      expect(documentedResponses('/projects', 'get')).toEqual(['200']);
-      expect(documentedResponses('/projects/{projectId}', 'get')).toEqual(['200', '400', '404']);
-      expect(documentedResponses('/projects/{projectId}', 'patch')).toEqual(['200', '400', '404']);
-      expect(documentedResponses('/projects/{projectId}', 'delete')).toEqual(['204', '400', '404']);
+      expect(documentedResponses('/projects', 'post')).toEqual(['201', '400', '500']);
+      expect(documentedResponses('/projects', 'get')).toEqual(['200', '500']);
+      expect(documentedResponses(projectPath, 'get')).toEqual(['200', '400', '404', '500']);
+      expect(documentedResponses(projectPath, 'patch')).toEqual(['200', '400', '404', '500']);
+      expect(documentedResponses(projectPath, 'delete')).toEqual(['204', '400', '404', '500']);
     });
   });
 
