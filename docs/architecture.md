@@ -1,6 +1,6 @@
 # Arquitectura
 
-La aplicación tiene dos servicios NestJS: uno guarda los datos y otro calcula los indicadores EVM. La razón del corte: el cálculo EVM es puro y sin estado, y la persistencia no ([D-001](ai/decisions-log.md)). Las decisiones que dan forma a este documento están en [`docs/ai/decisions-log.md`](ai/decisions-log.md). Las que siguen pendientes se marcan como tales.
+La aplicación tiene dos servicios NestJS: uno guarda los datos y otro calcula los indicadores EVM. La razón del corte: el cálculo EVM es puro y sin estado, y la persistencia no ([D-001](ai/decisions-log.md)). Las decisiones que dan forma a este documento están en [`docs/ai/decisions-log.md`](ai/decisions-log.md). Las preguntas que siguen abiertas con Trycore, y las decisiones provisionales que dependen de ellas, están en [`docs/ai/open-questions.md`](ai/open-questions.md).
 
 ## Diagrama
 
@@ -10,8 +10,9 @@ flowchart LR
   ps -->|Mongoose| db[("MongoDB<br/>colección projects<br/>con actividades embebidas")]
   ps -->|"REST POST /evm/calculations"| es["evm-service<br/>NestJS · sin estado"]
   es --> dom["Dominio EVM puro<br/>TypeScript sin Nest ni Mongo"]
-  contracts["packages/contracts<br/>tipos del contrato"] -.-> ps
+  contracts["packages/contracts<br/>tipos del contrato<br/>y de la API pública"] -.-> ps
   contracts -.-> es
+  contracts -.-> app
   init["scripts/mongo-init.js<br/>índices + caso de referencia"] -.->|"primer arranque"| db
 ```
 
@@ -43,7 +44,8 @@ Cuando el usuario guarda un cambio, `projects-service` valida los datos, persist
 
 ```text
 .
-├── packages/contracts/          tipos y enums del contrato entre servicios
+├── packages/contracts/          tipos y enums del contrato entre servicios y de la API pública
+├── packages/reference-case/     el caso de referencia como datos, para las pruebas (D-035)
 ├── services/projects-service/   NestJS + Mongoose, con su Dockerfile
 ├── services/evm-service/        NestJS, sin base de datos, con su Dockerfile
 ├── mobile/                      Expo (iOS, Android, web); su Dockerfile sirve el build web
@@ -80,7 +82,7 @@ El monorepo usa npm workspaces ([D-015](ai/decisions-log.md)). Todos los Dockerf
 
 ### packages/contracts
 
-Contiene los tipos de la petición y la respuesta de `POST /evm/calculations`, y los enums de estado y de causa. No contiene lógica. Lo usan los dos servicios, así el contrato no se duplica ([D-001](ai/decisions-log.md)).
+Contiene los tipos de la petición y la respuesta de `POST /evm/calculations`, y los enums de estado y de causa. Lo usan los dos servicios, así el contrato no se duplica ([D-001](ai/decisions-log.md)). También tiene las interfaces de la API pública de `projects-service` (proyecto, resumen, actividad, cuerpos de creación y edición, y respuesta de indicadores): los DTOs de `projects-service` las implementan y la app las usa ([D-023](ai/decisions-log.md), [D-029](ai/decisions-log.md)). No contiene lógica.
 
 ### packages/reference-case
 
@@ -120,7 +122,7 @@ CORS acepta los orígenes de `CORS_ORIGINS`, separados por comas; por defecto, `
 
 ## Contrato entre servicios
 
-`POST /evm/calculations` (de `projects-service` a `evm-service`). Los nombres de campo son la propuesta inicial; la fuente de verdad será `packages/contracts`.
+`POST /evm/calculations` (de `projects-service` a `evm-service`). La fuente de verdad de los nombres y los tipos es `packages/contracts`.
 
 **Petición.** Los porcentajes van de 0 a 100:
 
@@ -195,6 +197,7 @@ EAC y VAC sin valor llevan `label: "No aplica"`; con valor, `label` es `null`.
 
 - `evm-service` responde 400 si la petición es inválida.
 - `projects-service` responde 503 si `evm-service` no se puede alcanzar, excede el timeout o responde 5xx.
+- `projects-service` responde 500, con el detalle en el log, si `evm-service` responde 400 u otro código, un 200 que no es JSON o un resultado al que le falta una actividad ([D-021](ai/decisions-log.md)).
 
 ## Ejecución en local
 

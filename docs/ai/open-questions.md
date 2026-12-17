@@ -21,7 +21,7 @@ Cuando una pregunta se resuelva, la decisión va a `docs/ai/decisions-log.md` co
 | OQ-6 | Redondeo, precisión y moneda | Decidir en Fase 1 | Decidida: [D-007](decisions-log.md) |
 | OQ-7 | Alcance de "tiempo real" | Preguntar a Trycore | Provisional: [D-010](decisions-log.md) |
 | OQ-8 | Alcance de "enfoque de microservicios" | Preguntar a Trycore | Provisional: [D-001](decisions-log.md) |
-| OQ-9 | Contenido del script de inicialización de la BD | Decidir en Fase 1 | Decidida: [D-011](decisions-log.md); el mecanismo de carga está pendiente en D-014 |
+| OQ-9 | Contenido del script de inicialización de la BD | Decidir en Fase 1 | Decidida: [D-011](decisions-log.md); el mecanismo de carga, en [D-014](decisions-log.md) |
 | OQ-10 | Diferencias entre el enunciado y CLAUDE.md | Resuelta en CLAUDE.md | Resuelta; Jira descartado en [D-013](decisions-log.md) |
 
 ## OQ-1 — Fecha de corte

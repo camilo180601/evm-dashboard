@@ -384,6 +384,7 @@ Cada entrada tiene el mismo formato: contexto, opciones con sus trade-offs, la r
   - **B) `@nestjs/axios` (HttpModule).** Es la forma idiomática de Nest, pero agrega axios y RxJS en la llamada, sin ninguna ventaja para un único endpoint.
 - **Recomendación de Claude:** A, con un timeout de 3000 ms configurable con `EVM_SERVICE_TIMEOUT_MS` y sin reintentos, porque el cálculo es instantáneo y una falla real no se arregla reintentando.
 - **Decisión del candidato (2026-12-16):** «Apruebo el diseño completo y tus recomendaciones de D-018 a D-022 (opción A en todas).»
+- **Nota de implementación (2026-12-16):** las pruebas de integración de `projects-service` no reemplazan el proveedor `EvmClient`, como decía la opción A. Usan el cliente real contra un servidor HTTP local que simula a `evm-service` (`test/support/evm-service-stub.ts`). Así las pruebas de los endpoints también ejercitan el `fetch`, el timeout y la validación de la respuesta.
 
 ## D-023 — Segunda copia de las clases de respuesta de Swagger en projects-service (2026-12-16)
 
@@ -587,4 +588,5 @@ Claude los resolvió sin consultar, con las reglas ya decididas, y los dejó a r
 - **Para caber a 900 px, la tabla usa la fuente pequeña** (12 px, la de los encabezados) en las cifras y las insignias. A 14 px, los siete montos con decimales, como `-5.454,55`, no caben en 868 px. El nombre de la actividad y las tarjetas del teléfono conservan la fuente normal. Las acciones van una sobre otra para ahorrar ancho. Se verificó en Chrome a 900, 1250 y 500 px, con un nombre largo y una actividad sin costo real.
 - **Si los indicadores fallan, la tabla muestra solo la vista "Datos", sin pestañas** (D-018). Una pestaña "Indicadores" sin valores no aporta nada, y el aviso de "Indicadores no disponibles" ya está en el panel.
 - **Mientras se recalculan, una sola celda "Calculando…" ocupa el lugar de los ocho indicadores de cada fila** (D-010), en lugar de repetir el texto ocho veces.
+- **Verificación del candidato al revisar el PR #15:** «Revisé el PR #15 y lo probé en el navegador a 1.000 px, en la pestaña Datos y en modo iPhone.» Con eso quedan cubiertos los dos puntos que Claude no había verificado en el navegador: el ancho de un teléfono y la pestaña "Datos".
 - **AC aparece en las dos vistas, como lo decidió el candidato:** en "Indicadores" es la base de CV, CPI y EAC, y en "Datos" es una entrada.
