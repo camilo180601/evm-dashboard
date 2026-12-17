@@ -672,3 +672,46 @@ Después del merge, crea release/1.0.0 desde develop. En esa rama:
 No abras el PR a main, no crees el tag ni hagas el back-merge: primero escribo mis secciones de AI_PROCESS.md. Avísame cuando el esqueleto esté listo.
 </pasted_content id="6d3c">
 ~~~~
+
+---
+
+**16/12/2026, 10:29:27 p. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/AI_PROCESS.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+
+<pasted_content id="6d3c">
+Ya escribí mis secciones de AI_PROCESS.md y pegué los prompts del chat. Antes de cerrar el release:
+1. Commitea mis cambios en AI_PROCESS.md tal como están, sin modificar mi texto.
+2. Vuelve a copiar en AI_PROCESS.md los prompts de docs/ai/prompts-log.md, incluido este, sin editarlos.
+3. Verifica que no quede ningún marcador "PENDIENTE", que lint y las pruebas pasen y que los enlaces del anexo funcionen en GitHub. Si alguno falla, corrígelo.
+4. Abre el PR de release/1.0.0 a main y espera mi aprobación.
+</pasted_content id="6d3c">
+~~~~
+
+---
+
+**16/12/2026, 10:33:41 p. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/AI_PROCESS.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+continúa con el commit ahora si ya esta todo lleno
+~~~~
+
+---
+
+**16/12/2026, 10:41:52 p. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/AI_PROCESS.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+
+<pasted_content id="6d3c">
+Respóndeme en español de aquí en adelante.
+
+Ya recuperé las 2 líneas en AI_PROCESS.md y reemplacé la sección 1 completa, así que ya no quedan corchetes de plantilla. Sigue con el cierre: commitea mi texto tal como está, vuelve a copiar los prompts del registro, ejecuta lint y las pruebas, haz push, revisa los enlaces del anexo en GitHub y abre el PR a main.
+
+De aquí en adelante, nunca reviertas ni sobrescribas en disco un archivo que yo haya editado. Si necesitas separar mis cambios en commits distintos, usa git add -p.
+</pasted_content id="6d3c">
+~~~~
