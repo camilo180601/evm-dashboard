@@ -11,7 +11,7 @@ const OPENAPI_TITLE = 'projects-service';
 const OPENAPI_DESCRIPTION =
   'Public REST API of the EVM dashboard. Owns projects and their activities and composes the ' +
   'EVM indicators calculated by evm-service.';
-const OPENAPI_VERSION = '1.0.0';
+const OPENAPI_VERSION = '1.0.1';
 /** Expo web dev server; override with a comma-separated CORS_ORIGINS. */
 const DEFAULT_CORS_ORIGINS = 'http://localhost:8081';
 const CORS_ORIGINS_SEPARATOR = ',';

@@ -1,6 +1,6 @@
 {
   "name": "@evm-dashboard/contracts",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Types and enums of the contract between the services and of the public API used by the app",
   "main": "dist/index.js",

@@ -735,3 +735,33 @@ Si todo está bien: revisé el PR #18. Haz merge a main con merge commit, crea e
 <ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/AI_PROCESS.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
 Ya resolví los 3 corchetes y guardé AI_PROCESS.md. Sigue con el cierre: súbelos en un commit aparte, vuelve a copiar los prompts del registro, repite lint y las pruebas, haz merge del PR #18 a main con merge commit, crea el tag v1.0.0, haz el back-merge a develop, borra la rama release y muéstrame git log --graph --oneline --all.
 ~~~~
+
+---
+
+**16/12/2026, 11:08:17 p. m.**
+
+~~~~text
+<ide_opened_file>The user opened the file /Users/macbook/Documents/Proyectos/testTrycore/AI_PROCESS.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+
+<pasted_content id="6d3c">
+Sí, quiero que la entrega tenga el registro completo. Hazlo como hotfix, de una sola vez y sin detenerte a esperar mi revisión, porque son solo cambios de documentación:
+1. Crea hotfix/1.0.1 desde main.
+2. Agrega al final de la tabla de prompts del chat en AI_PROCESS.md las filas que te paso abajo, tal cual.
+3. Vuelve a copiar en AI_PROCESS.md los prompts de docs/ai/prompts-log.md, incluido este, sin editarlos.
+4. Sube la versión a 1.0.1 y agrega la entrada en CHANGELOG.md.
+5. Ejecuta lint y las pruebas, abre el PR a main, haz merge con merge commit, crea el tag v1.0.1, haz el back-merge a develop con un PR, como en el release, y borra la rama hotfix.
+6. Muéstrame las últimas líneas de git log --graph --oneline --all.
+
+Filas para la tabla:
+| 41 | 2026-12-16 22:30 | ayudame a llenar esto [pegué las secciones 3 a 7 de AI_PROCESS.md con el marcador PENDIENTE] |
+| 42 | 2026-12-16 22:37 | [aviso de Claude Code sobre las 2 líneas borradas en AI_PROCESS.md] |
+| 43 | 2026-12-16 22:40 | no entendi es q me hablo en ingles |
+| 44 | 2026-12-16 22:45 | [aviso de Claude Code sobre el PR #18 y la sección 1 sin guardar] |
+| 45 | 2026-12-16 22:47 | pasamela de nuevo |
+| 46 | 2026-12-16 22:53 | [aviso de Claude Code sobre los 3 corchetes pendientes] |
+| 47 | 2026-12-16 23:01 | dame un calculo para copiarlo y pegarlo |
+| 48 | 2026-12-16 23:04 | ya resolvi las 3 cosas ahora q le digo a claude code |
+| 49 | 2026-12-16 23:06 | [aviso de Claude Code del cierre del release 1.0.0] |
+</pasted_content id="6d3c">
+~~~~

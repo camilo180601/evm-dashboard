@@ -1,6 +1,6 @@
 {
   "name": "evm-dashboard",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Earned Value Management (EVM) dashboard: NestJS microservices, MongoDB and React Native (Expo)",
   "license": "UNLICENSED",

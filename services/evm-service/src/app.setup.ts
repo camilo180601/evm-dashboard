@@ -9,7 +9,7 @@ const OPENAPI_TITLE = 'evm-service';
 const OPENAPI_DESCRIPTION =
   'Stateless service that calculates Earned Value Management (EVM) indicators per activity ' +
   'and consolidated per project. It owns no data: it receives the inputs and returns the indicators.';
-const OPENAPI_VERSION = '1.0.0';
+const OPENAPI_VERSION = '1.0.1';
 /** evm-service is internal, so it answers in English; projects-service never forwards it (D-021, D-031). */
 export const UNEXPECTED_ERROR_MESSAGE = 'Unexpected error while calculating the EVM indicators';
 
